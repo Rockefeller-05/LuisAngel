@@ -19,7 +19,6 @@
   const genDuracion = el('genDuracion');
   const genDuracionCustomWrap = el('genDuracionCustomWrap');
   const genDuracionCustom = el('genDuracionCustom');
-  const genExpira = el('genExpira');
   const generateBtn = el('generateBtn');
   const generateFeedback = el('generateFeedback');
   const generateResult = el('generateResult');
@@ -44,6 +43,7 @@
   let supabaseClient = null;
   let allCodes = [];
   let lastGenerated = null;
+  let hasGenerated = false;
   let toastTimer = null;
 
   function esc(value) {
@@ -348,6 +348,18 @@
     }
   }
 
+  function resetGenerateForm() {
+    if (genCliente) genCliente.value = '';
+    if (genTelefono) genTelefono.value = '';
+    if (genDuracion) genDuracion.value = '2';
+    if (genDuracionCustom) genDuracionCustom.value = '2';
+    if (genDuracionCustomWrap) genDuracionCustomWrap.hidden = true;
+  }
+
+  function setIdleGenerateLabel() {
+    if (generateBtn) generateBtn.textContent = hasGenerated ? 'Generar un nuevo código' : 'Generar código';
+  }
+
   async function generate(event) {
     event.preventDefault();
     if (!supabaseClient) return;
@@ -356,17 +368,6 @@
     if (!(duracion >= 1 && duracion <= 30)) {
       setFeedback(generateFeedback, 'La duración debe estar entre 1 y 30 días.', 'error');
       return;
-    }
-
-    const expiraRaw = genExpira.value.trim();
-    let expira = null;
-    if (expiraRaw !== '') {
-      const parsed = parseInt(expiraRaw, 10);
-      if (!(parsed >= 1 && parsed <= 365)) {
-        setFeedback(generateFeedback, 'La caducidad debe estar entre 1 y 365 días.', 'error');
-        return;
-      }
-      expira = parsed;
     }
 
     if (generateBtn) {
@@ -380,14 +381,16 @@
         p_cliente: genCliente.value.trim() || null,
         p_telefono: genTelefono.value.trim() || null,
         p_duracion_dias: duracion,
-        p_expira_dias: expira
+        p_expira_dias: null
       });
       if (error) throw error;
       if (!data || !data.ok) {
         setFeedback(generateFeedback, (data && data.error) || 'No se pudo generar el código.', 'error');
         return;
       }
+      hasGenerated = true;
       showGenerated(data.codigo);
+      resetGenerateForm();
       setFeedback(generateFeedback, 'Código generado correctamente.', 'ok');
       await loadCodes();
     } catch (err) {
@@ -396,7 +399,7 @@
       if (generateBtn) {
         generateBtn.disabled = false;
         generateBtn.classList.remove('is-loading');
-        generateBtn.textContent = 'Generar código';
+        setIdleGenerateLabel();
       }
     }
   }
