@@ -12,6 +12,18 @@ const modal = document.getElementById('cocktailModal');
 const modalOverlay = document.getElementById('modalOverlay');
 const modalClose = document.getElementById('modalClose');
 const modalWhatsapp = document.getElementById('modalWhatsapp');
+const modalImageWrapper = document.getElementById('modalImageWrapper');
+const modalImage = document.getElementById('modalImage');
+const modalNumber = document.getElementById('modalNumber');
+const modalName = document.getElementById('modalName');
+const modalSlogan = document.getElementById('modalSlogan');
+const modalDescription = document.getElementById('modalDescription');
+const modalIngredients = document.getElementById('modalIngredients');
+const modalCount = document.getElementById('modalCount');
+const modalPrev = document.getElementById('modalPrev');
+const modalNext = document.getElementById('modalNext');
+const modalCocktailContent = document.querySelector('#cocktailModal .modal__content');
+const modalCocktailBody = document.querySelector('#cocktailModal .modal__body');
 const themeToggle = document.getElementById('themeToggle');
 const cartaSection = document.getElementById('carta');
 const toggleBtn = document.getElementById('toggleCartaBtn');
@@ -30,6 +42,7 @@ const abrirCodigoBtn = document.getElementById('abrirCodigoBtn');
 
 let cocktails = [];
 let currentCocktail = null;
+let currentIndex = -1;
 let isExpanded = false;
 let revealObserver = null;
 
@@ -126,7 +139,7 @@ function createCard(cocktail, index) {
     </div>
   `;
 
-  const openModal = () => showModal(cocktail);
+  const openModal = () => openCocktailModal(cocktail);
   card.addEventListener('click', openModal);
   card.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -220,28 +233,71 @@ function toggleCarta() {
   }
 }
 
-function showModal(cocktail) {
+function openCocktailModal(cocktail) {
+  const index = cocktails.findIndex((c) => c.id === cocktail.id);
+  currentIndex = index >= 0 ? index : 0;
+  renderCocktailModal(0);
+  modal.classList.add('active');
+  modal.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+}
+
+function renderCocktailModal(direction) {
+  if (!cocktails.length) return;
+  const cocktail = cocktails[currentIndex];
   currentCocktail = cocktail;
 
-  document.getElementById('modalImage').src = cocktail.imagen;
-  document.getElementById('modalImage').alt = cocktail.nombre;
-  document.getElementById('modalNumber').textContent = `N° ${String(cocktail.id).padStart(2, '0')}`;
-  document.getElementById('modalName').innerHTML = cocktail.subtitulo
+  modalImage.src = cocktail.imagen;
+  modalImage.alt = cocktail.nombre;
+  modalNumber.textContent = `N° ${String(cocktail.id).padStart(2, '0')}`;
+  if (modalCount) modalCount.textContent = `${currentIndex + 1} / ${cocktails.length}`;
+  modalName.innerHTML = cocktail.subtitulo
     ? `${cocktail.nombre} <span style="font-size:0.5em; display:block; color:var(--text-muted); font-style:normal; font-family:var(--font-body); margin-top:6px;">${cocktail.subtitulo}</span>`
     : cocktail.nombre;
-  document.getElementById('modalSlogan').textContent = cocktail.slogan || '';
-  document.getElementById('modalDescription').textContent = cocktail.descripcion || '';
-
-  const ingredientsList = document.getElementById('modalIngredients');
-  ingredientsList.innerHTML = (cocktail.ingredientes || [])
-    .map(ingredient => `<li>${ingredient}</li>`)
+  modalSlogan.textContent = cocktail.slogan || '';
+  modalDescription.textContent = cocktail.descripcion || '';
+  modalIngredients.innerHTML = (cocktail.ingredientes || [])
+    .map((ingredient) => `<li>${ingredient}</li>`)
     .join('');
 
   modalWhatsapp.onclick = openWhatsApp;
 
-  modal.classList.add('active');
-  modal.setAttribute('aria-hidden', 'false');
-  document.body.style.overflow = 'hidden';
+  if (modalCocktailBody) modalCocktailBody.scrollTop = 0;
+  if (modalPrev) modalPrev.disabled = cocktails.length <= 1;
+  if (modalNext) modalNext.disabled = cocktails.length <= 1;
+
+  animateCocktailChange(direction);
+  preloadAdjacentCocktails();
+}
+
+function navigateCocktail(delta) {
+  if (!modal?.classList.contains('active') || cocktails.length < 2) return;
+  currentIndex = (currentIndex + delta + cocktails.length) % cocktails.length;
+  renderCocktailModal(delta);
+}
+
+function animateCocktailChange(direction) {
+  if (!direction || !modalImageWrapper || !modalCocktailBody) return;
+  modalImageWrapper.classList.remove('is-anim-next', 'is-anim-prev');
+  modalCocktailBody.classList.remove('is-anim-next', 'is-anim-prev');
+  void modalImageWrapper.offsetWidth;
+  modalImageWrapper.classList.add(direction > 0 ? 'is-anim-next' : 'is-anim-prev');
+  modalCocktailBody.classList.add(direction > 0 ? 'is-anim-next' : 'is-anim-prev');
+  window.setTimeout(() => {
+    modalImageWrapper.classList.remove('is-anim-next', 'is-anim-prev');
+    modalCocktailBody.classList.remove('is-anim-next', 'is-anim-prev');
+  }, 360);
+}
+
+function preloadAdjacentCocktails() {
+  if (cocktails.length < 2) return;
+  [-1, 1].forEach((offset) => {
+    const adjacent = cocktails[(currentIndex + offset + cocktails.length) % cocktails.length];
+    if (adjacent && adjacent.imagen) {
+      const img = new Image();
+      img.src = adjacent.imagen;
+    }
+  });
 }
 
 function hideModal() {
@@ -250,8 +306,8 @@ function hideModal() {
   modal.setAttribute('aria-hidden', 'true');
   document.body.style.overflow = '';
   currentCocktail = null;
-  const body = document.querySelector('#cocktailModal .modal__body');
-  if (body) body.scrollTop = 0;
+  currentIndex = -1;
+  if (modalCocktailBody) modalCocktailBody.scrollTop = 0;
 }
 
 function openWhatsApp() {
@@ -362,11 +418,52 @@ function loadTheme() {
 
 modalOverlay?.addEventListener('click', hideModal);
 modalClose?.addEventListener('click', hideModal);
+modalPrev?.addEventListener('click', () => navigateCocktail(-1));
+modalNext?.addEventListener('click', () => navigateCocktail(1));
+
+if (modalCocktailContent) {
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let touchTracking = false;
+
+  modalCocktailContent.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) {
+      touchTracking = false;
+      return;
+    }
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+    touchTracking = true;
+  }, { passive: true });
+
+  modalCocktailContent.addEventListener('touchend', (e) => {
+    if (!touchTracking) return;
+    touchTracking = false;
+    const touch = e.changedTouches[0];
+    const dx = touch.clientX - touchStartX;
+    const dy = touch.clientY - touchStartY;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      navigateCocktail(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
+}
 
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape') return;
-  if (modal?.classList.contains('active')) hideModal();
-  if (codeModal?.classList.contains('active')) closeCodeModal();
+  if (e.key === 'Escape') {
+    if (modal?.classList.contains('active')) hideModal();
+    if (codeModal?.classList.contains('active')) closeCodeModal();
+    return;
+  }
+
+  if (!modal?.classList.contains('active')) return;
+
+  if (e.key === 'ArrowLeft') {
+    e.preventDefault();
+    navigateCocktail(-1);
+  } else if (e.key === 'ArrowRight') {
+    e.preventDefault();
+    navigateCocktail(1);
+  }
 });
 
 function init() {

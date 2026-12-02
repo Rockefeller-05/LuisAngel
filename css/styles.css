@@ -1570,3 +1570,120 @@ img { max-width: 100%; height: auto; }
         padding: 36px 20px;
     }
 }
+
+/* Navegación del modal de cócteles */
+#cocktailModal .modal__content {
+    touch-action: pan-y;
+}
+
+.modal__arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    color: var(--text-primary);
+    background: rgba(15, 15, 18, 0.62);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    backdrop-filter: blur(10px);
+    cursor: pointer;
+    transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), opacity var(--transition-fast);
+}
+
+.modal__arrow:hover,
+.modal__arrow:focus-visible {
+    color: var(--bg-primary);
+    background: var(--accent);
+    border-color: var(--accent);
+    transform: translateY(-50%) scale(1.06);
+}
+
+.modal__arrow:active {
+    transform: translateY(-50%) scale(0.96);
+}
+
+.modal__arrow:disabled {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.modal__arrow--prev {
+    left: 14px;
+}
+
+.modal__arrow--next {
+    right: 14px;
+}
+
+.modal__count {
+    display: inline-block;
+    margin-left: 10px;
+    font-family: var(--font-body);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+    vertical-align: middle;
+}
+
+.modal__image-wrapper.is-anim-next {
+    animation: modalImageNext 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.modal__image-wrapper.is-anim-prev {
+    animation: modalImagePrev 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.modal__body.is-anim-next,
+.modal__body.is-anim-prev {
+    animation: modalBodyFade 0.32s ease;
+}
+
+@keyframes modalImageNext {
+    from { opacity: 0.35; transform: translateX(26px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes modalImagePrev {
+    from { opacity: 0.35; transform: translateX(-26px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes modalBodyFade {
+    from { opacity: 0.35; }
+    to { opacity: 1; }
+}
+
+@media (max-width: 768px) {
+    .modal__arrow {
+        width: 44px;
+        height: 44px;
+    }
+
+    .modal__arrow--prev {
+        left: 10px;
+    }
+
+    .modal__arrow--next {
+        right: 10px;
+    }
+
+    .modal__count {
+        font-size: 0.68rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .modal__image-wrapper.is-anim-next,
+    .modal__image-wrapper.is-anim-prev,
+    .modal__body.is-anim-next,
+    .modal__body.is-anim-prev {
+        animation: none;
+    }
+}

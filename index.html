@@ -345,11 +345,18 @@
         <div class="modal__overlay" id="modalOverlay"></div>
         <div class="modal__content">
             <button class="modal__close" id="modalClose" aria-label="Cerrar">&times;</button>
-            <div class="modal__image-wrapper">
+            <div class="modal__image-wrapper" id="modalImageWrapper">
                 <img class="modal__image" id="modalImage" src="" alt="">
+                <button class="modal__arrow modal__arrow--prev" id="modalPrev" type="button" aria-label="Cóctel anterior">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6 -6l6 -6"/></svg>
+                </button>
+                <button class="modal__arrow modal__arrow--next" id="modalNext" type="button" aria-label="Siguiente cóctel">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6 -6l-6 -6"/></svg>
+                </button>
             </div>
             <div class="modal__body">
                 <span class="modal__number" id="modalNumber"></span>
+                <span class="modal__count" id="modalCount"></span>
                 <h3 class="modal__name" id="modalName"></h3>
                 <p class="modal__slogan" id="modalSlogan"></p>
                 <p class="modal__description" id="modalDescription"></p>
