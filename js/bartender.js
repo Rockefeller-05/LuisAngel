@@ -143,8 +143,10 @@
   const railMobile = window.matchMedia('(max-width: 768px)');
 
   function initRail(track, dotsContainer){
+    if(track.dataset.railReady === '1') return;
     const cards = [...track.children];
     if(!cards.length) return;
+    track.dataset.railReady = '1';
     const key = track.dataset.rail;
     track.setAttribute('role', 'region');
     track.setAttribute('aria-label', railLabels[key] || 'Carrusel');
@@ -223,10 +225,15 @@
     });
   }
 
-  document.querySelectorAll('[data-rail]').forEach(track=>{
-    initRail(track, document.querySelector(`[data-rail-dots="${track.dataset.rail}"]`));
-  });
-  syncRailTabindex();
+  function initAllRails(){
+    document.querySelectorAll('[data-rail]').forEach(track=>{
+      initRail(track, document.querySelector(`[data-rail-dots="${track.dataset.rail}"]`));
+    });
+    syncRailTabindex();
+  }
+  window.__initRails = initAllRails;
+  window.addEventListener('carta:render', initAllRails);
+  initAllRails();
   if(railMobile.addEventListener) railMobile.addEventListener('change', syncRailTabindex);
   else if(railMobile.addListener) railMobile.addListener(syncRailTabindex);
 

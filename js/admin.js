@@ -1,0 +1,344 @@
+(function () {
+  const cfg = window.APP_CONFIG || {};
+
+  const el = (id) => document.getElementById(id);
+  const adminAuth = el('adminAuth');
+  const adminPanel = el('adminPanel');
+  const loginForm = el('loginForm');
+  const loginEmail = el('loginEmail');
+  const loginPassword = el('loginPassword');
+  const loginBtn = el('loginBtn');
+  const loginFeedback = el('loginFeedback');
+  const logoutBtn = el('logoutBtn');
+  const adminUser = el('adminUser');
+
+  const generateForm = el('generateForm');
+  const genCliente = el('genCliente');
+  const genTelefono = el('genTelefono');
+  const genDuracion = el('genDuracion');
+  const genDuracionCustomWrap = el('genDuracionCustomWrap');
+  const genDuracionCustom = el('genDuracionCustom');
+  const genExpira = el('genExpira');
+  const generateBtn = el('generateBtn');
+  const generateFeedback = el('generateFeedback');
+  const generateResult = el('generateResult');
+  const resultCode = el('resultCode');
+  const copyCodeBtn = el('copyCodeBtn');
+  const sendCodeBtn = el('sendCodeBtn');
+
+  const codesBody = el('codesBody');
+  const filterEstado = el('filterEstado');
+  const filterBuscar = el('filterBuscar');
+  const refreshBtn = el('refreshBtn');
+  const listFeedback = el('listFeedback');
+
+  const ESTADOS = {
+    disponible: { label: 'Disponible', cls: 'is-available' },
+    usado: { label: 'Usado', cls: 'is-used' },
+    caducado: { label: 'Caducado', cls: 'is-expired' },
+    revocado: { label: 'Revocado', cls: 'is-revoked' }
+  };
+
+  let supabaseClient = null;
+  let allCodes = [];
+  let lastGenerated = null;
+
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[ch]));
+  }
+
+  function setFeedback(node, message, type) {
+    if (!node) return;
+    node.textContent = message || '';
+    node.classList.toggle('is-error', type === 'error');
+    node.classList.toggle('is-ok', type === 'ok');
+  }
+
+  function configOk() {
+    return Boolean(
+      cfg.SUPABASE_URL &&
+      cfg.SUPABASE_ANON_KEY &&
+      cfg.SUPABASE_URL.indexOf('TU_') === -1 &&
+      cfg.SUPABASE_ANON_KEY.indexOf('TU_') === -1
+    );
+  }
+
+  function waPhone(raw) {
+    let digits = String(raw || '').replace(/\D/g, '');
+    if (!digits) return '';
+    if (digits.length === 9) digits = '51' + digits;
+    return digits;
+  }
+
+  function fmtDate(value) {
+    if (!value) return '—';
+    const date = new Date(value);
+    if (isNaN(date.getTime())) return '—';
+    return date.toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' });
+  }
+
+  function showLogin() {
+    if (adminAuth) adminAuth.hidden = false;
+    if (adminPanel) adminPanel.hidden = true;
+    allCodes = [];
+    if (loginPassword) loginPassword.value = '';
+  }
+
+  async function enterPanel(user) {
+    if (adminAuth) adminAuth.hidden = true;
+    if (adminPanel) adminPanel.hidden = false;
+    if (adminUser) adminUser.textContent = user && user.email ? user.email : '';
+    await loadCodes();
+  }
+
+  function resolveDuracion() {
+    if (genDuracion.value === 'custom') {
+      const custom = parseInt(genDuracionCustom.value, 10);
+      return Number.isFinite(custom) ? custom : NaN;
+    }
+    return parseInt(genDuracion.value, 10);
+  }
+
+  function renderCodes() {
+    if (!codesBody) return;
+    const estado = filterEstado ? filterEstado.value : 'todos';
+    const query = filterBuscar ? filterBuscar.value.trim().toLowerCase() : '';
+
+    const rows = allCodes.filter((c) => {
+      if (estado !== 'todos' && c.estado !== estado) return false;
+      if (!query) return true;
+      return (
+        String(c.codigo || '').toLowerCase().includes(query) ||
+        String(c.cliente || '').toLowerCase().includes(query) ||
+        String(c.telefono || '').replace(/\s+/g, '').includes(query.replace(/\s+/g, ''))
+      );
+    });
+
+    if (!rows.length) {
+      codesBody.innerHTML = '<tr><td colspan="7" class="admin-empty">No hay códigos para mostrar.</td></tr>';
+      return;
+    }
+
+    codesBody.innerHTML = rows.map((c) => {
+      const meta = ESTADOS[c.estado] || { label: c.estado, cls: '' };
+      const tel = waPhone(c.telefono);
+      const waMessage = 'Hola' + (c.cliente ? ' ' + c.cliente : '') + ', tu código de acceso es: ' + c.codigo;
+      const waBtn = tel
+        ? `<a class="admin-link" href="https://wa.me/${tel}?text=${encodeURIComponent(waMessage)}" target="_blank" rel="noopener">WhatsApp</a>`
+        : '';
+      const revokeBtn = c.revocado
+        ? ''
+        : `<button class="admin-link admin-link--danger" data-revoke="${esc(c.id)}" type="button">Revocar</button>`;
+
+      return `<tr>
+        <td><code class="admin-code">${esc(c.codigo)}</code></td>
+        <td>${esc(c.cliente || '—')}<br><span class="admin-muted">${esc(c.telefono || '')}</span></td>
+        <td><span class="admin-badge ${meta.cls}">${esc(meta.label)}</span></td>
+        <td>${fmtDate(c.creado_en)}</td>
+        <td>${fmtDate(c.usado_en)}</td>
+        <td>${fmtDate(c.sesion_expira)}</td>
+        <td class="admin-actions">${waBtn}${revokeBtn}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  async function loadCodes() {
+    if (!supabaseClient) return;
+    if (refreshBtn) refreshBtn.disabled = true;
+    try {
+      const { data, error } = await supabaseClient.rpc('admin_listar_codigos');
+      if (error) throw error;
+      if (!data || !data.ok) {
+        setFeedback(listFeedback, (data && data.error) || 'No autorizado.', 'error');
+        if (data && data.error === 'No autorizado.') {
+          setFeedback(listFeedback, 'Esta cuenta no tiene permisos de administrador. Añade su user_id a la tabla admins.', 'error');
+        }
+        allCodes = [];
+        renderCodes();
+        return;
+      }
+      allCodes = Array.isArray(data.codigos) ? data.codigos : [];
+      setFeedback(listFeedback, '');
+      renderCodes();
+    } catch (err) {
+      setFeedback(listFeedback, 'No se pudieron cargar los códigos: ' + (err && err.message ? err.message : 'error de red'), 'error');
+    } finally {
+      if (refreshBtn) refreshBtn.disabled = false;
+    }
+  }
+
+  function showGenerated(codigo) {
+    if (!codigo) return;
+    lastGenerated = codigo;
+    if (resultCode) resultCode.textContent = codigo.codigo;
+    if (generateResult) generateResult.hidden = false;
+
+    const tel = waPhone(codigo.telefono);
+    const mensaje = 'Hola' + (codigo.cliente ? ' ' + codigo.cliente : '') +
+      ', aquí está tu código de acceso a la carta privada de Luis Angel Bartender: ' +
+      codigo.codigo + '. Es de un solo uso y el acceso durará ' +
+      codigo.duracion_dias + ' día(s).';
+    if (sendCodeBtn) {
+      sendCodeBtn.href = tel
+        ? `https://wa.me/${tel}?text=${encodeURIComponent(mensaje)}`
+        : `https://wa.me/?text=${encodeURIComponent(mensaje)}`;
+    }
+  }
+
+  async function login(event) {
+    event.preventDefault();
+    if (!supabaseClient) return;
+    setFeedback(loginFeedback, '');
+    if (loginBtn) loginBtn.disabled = true;
+    try {
+      const { data, error } = await supabaseClient.auth.signInWithPassword({
+        email: loginEmail.value.trim(),
+        password: loginPassword.value
+      });
+      if (error) {
+        setFeedback(loginFeedback, 'Correo o contraseña incorrectos.', 'error');
+        return;
+      }
+      if (data && data.user) await enterPanel(data.user);
+    } catch (err) {
+      setFeedback(loginFeedback, 'No se pudo iniciar sesión. Revisa tu conexión.', 'error');
+    } finally {
+      if (loginBtn) loginBtn.disabled = false;
+    }
+  }
+
+  async function generate(event) {
+    event.preventDefault();
+    if (!supabaseClient) return;
+
+    const duracion = resolveDuracion();
+    if (!(duracion >= 1 && duracion <= 30)) {
+      setFeedback(generateFeedback, 'La duración debe estar entre 1 y 30 días.', 'error');
+      return;
+    }
+
+    const expiraRaw = genExpira.value.trim();
+    let expira = null;
+    if (expiraRaw !== '') {
+      const parsed = parseInt(expiraRaw, 10);
+      if (!(parsed >= 1 && parsed <= 365)) {
+        setFeedback(generateFeedback, 'La caducidad debe estar entre 1 y 365 días.', 'error');
+        return;
+      }
+      expira = parsed;
+    }
+
+    if (generateBtn) generateBtn.disabled = true;
+    setFeedback(generateFeedback, 'Generando…');
+    try {
+      const { data, error } = await supabaseClient.rpc('admin_generar_codigo', {
+        p_cliente: genCliente.value.trim() || null,
+        p_telefono: genTelefono.value.trim() || null,
+        p_duracion_dias: duracion,
+        p_expira_dias: expira
+      });
+      if (error) throw error;
+      if (!data || !data.ok) {
+        setFeedback(generateFeedback, (data && data.error) || 'No se pudo generar el código.', 'error');
+        return;
+      }
+      showGenerated(data.codigo);
+      setFeedback(generateFeedback, 'Código generado correctamente.', 'ok');
+      await loadCodes();
+    } catch (err) {
+      setFeedback(generateFeedback, 'Error: ' + (err && err.message ? err.message : 'no autorizado'), 'error');
+    } finally {
+      if (generateBtn) generateBtn.disabled = false;
+    }
+  }
+
+  async function revoke(id) {
+    if (!supabaseClient || !id) return;
+    const found = allCodes.find((c) => String(c.id) === String(id));
+    const nombre = found ? found.codigo : '';
+    if (!window.confirm(`¿Revocar el código ${nombre}? Dejará de funcionar y se cerrarán sus sesiones activas.`)) return;
+
+    try {
+      const { data, error } = await supabaseClient.rpc('admin_revocar_codigo', { p_id: id });
+      if (error) throw error;
+      if (!data || !data.ok) {
+        setFeedback(listFeedback, (data && data.error) || 'No se pudo revocar el código.', 'error');
+        return;
+      }
+      setFeedback(listFeedback, 'Código revocado.', 'ok');
+      await loadCodes();
+    } catch (err) {
+      setFeedback(listFeedback, 'Error: ' + (err && err.message ? err.message : 'no autorizado'), 'error');
+    }
+  }
+
+  async function copyCode() {
+    if (!lastGenerated) return;
+    const texto = lastGenerated.codigo;
+    try {
+      await navigator.clipboard.writeText(texto);
+      setFeedback(generateFeedback, 'Código copiado.', 'ok');
+    } catch (err) {
+      const ta = document.createElement('textarea');
+      ta.value = texto;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); setFeedback(generateFeedback, 'Código copiado.', 'ok'); }
+      catch (e) { setFeedback(generateFeedback, 'No se pudo copiar. Cópialo manualmente.', 'error'); }
+      document.body.removeChild(ta);
+    }
+  }
+
+  function bind() {
+    loginForm?.addEventListener('submit', login);
+    logoutBtn?.addEventListener('click', async () => {
+      if (supabaseClient) await supabaseClient.auth.signOut();
+      showLogin();
+    });
+    generateForm?.addEventListener('submit', generate);
+    copyCodeBtn?.addEventListener('click', copyCode);
+    refreshBtn?.addEventListener('click', loadCodes);
+    filterEstado?.addEventListener('change', renderCodes);
+    filterBuscar?.addEventListener('input', renderCodes);
+    genDuracion?.addEventListener('change', () => {
+      if (genDuracionCustomWrap) genDuracionCustomWrap.hidden = genDuracion.value !== 'custom';
+    });
+    codesBody?.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-revoke]');
+      if (btn) revoke(btn.getAttribute('data-revoke'));
+    });
+  }
+
+  async function start() {
+    bind();
+    if (!configOk()) {
+      setFeedback(loginFeedback, 'Falta configurar js/config.js con SUPABASE_URL y SUPABASE_ANON_KEY.', 'error');
+      if (loginBtn) loginBtn.disabled = true;
+      return;
+    }
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+      setFeedback(loginFeedback, 'No se pudo cargar el cliente de Supabase.', 'error');
+      if (loginBtn) loginBtn.disabled = true;
+      return;
+    }
+
+    supabaseClient = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+
+    supabaseClient.auth.onAuthStateChange((_event, session) => {
+      if (session && session.user) enterPanel(session.user);
+      else showLogin();
+    });
+
+    const { data } = await supabaseClient.auth.getSession();
+    if (data && data.session && data.session.user) enterPanel(data.session.user);
+    else showLogin();
+  }
+
+  start();
+})();

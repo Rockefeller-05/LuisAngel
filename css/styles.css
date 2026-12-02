@@ -1411,3 +1411,137 @@ img { max-width: 100%; height: auto; }
         transition-duration: 0.01ms !important;
     }
 }
+
+/* Carta privada */
+.carta-lock {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 48px 28px;
+    text-align: center;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 10px 40px var(--shadow);
+    backdrop-filter: blur(8px);
+}
+
+.carta-lock[hidden],
+.carta-unlocked[hidden] {
+    display: none !important;
+}
+
+.carta-lock__icon {
+    width: 72px;
+    height: 72px;
+    margin: 0 auto 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    color: var(--accent);
+    background: var(--accent-glow);
+    border: 1px solid var(--border);
+}
+
+.carta-lock__title {
+    font-family: var(--font-display);
+    font-size: clamp(1.8rem, 4vw, 2.6rem);
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+
+.carta-lock__text {
+    color: var(--text-secondary);
+    max-width: 480px;
+    margin: 0 auto 28px;
+}
+
+.carta-lock__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+}
+
+.carta-lock__hint {
+    margin-top: 20px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.carta-session {
+    text-align: center;
+    color: var(--accent);
+    font-size: 0.85rem;
+    letter-spacing: 0.5px;
+    margin-bottom: 28px;
+}
+
+.modal__content--code {
+    display: block;
+    max-width: 480px;
+}
+
+.modal__content--code .modal__body {
+    padding: 44px 36px;
+}
+
+.code-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.code-form__label {
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.code-form__input {
+    width: 100%;
+    padding: 14px 18px;
+    font-family: var(--font-body);
+    font-size: 1.1rem;
+    letter-spacing: 3px;
+    text-align: center;
+    text-transform: uppercase;
+    color: var(--text-primary);
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    outline: none;
+    transition: border-color var(--transition-fast);
+}
+
+.code-form__input:focus {
+    border-color: var(--accent);
+}
+
+.code-feedback {
+    margin-top: 16px;
+    min-height: 1.2em;
+    font-size: 0.85rem;
+    text-align: center;
+    color: var(--text-muted);
+}
+
+.code-feedback--error {
+    color: #ff7b7b;
+}
+
+.code-feedback--ok {
+    color: var(--accent);
+}
+
+@media (max-width: 768px) {
+    .modal__content--code .modal__body {
+        padding: 32px 20px calc(28px + env(safe-area-inset-bottom));
+    }
+
+    .carta-lock {
+        padding: 36px 20px;
+    }
+}
