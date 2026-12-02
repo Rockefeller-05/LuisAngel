@@ -14,20 +14,44 @@
 <body class="theme-elegant admin-body">
     <main class="admin">
         <section class="admin-auth" id="adminAuth">
+            <div class="admin-auth__glow" aria-hidden="true"></div>
             <div class="admin-auth__card">
+                <a class="admin-auth__brand" href="./index.html">
+                    Luis<span>Angel</span> <em>Bartender</em>
+                </a>
+                <div class="admin-auth__icon" aria-hidden="true">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.2" fill="currentColor" stroke="none"/><path d="M12 16.7v2"/></svg>
+                </div>
                 <p class="section__eyebrow">Acceso privado</p>
                 <h1 class="admin-auth__title">Panel de códigos</h1>
-                <p class="admin-auth__text">Ingresa con tu cuenta de administrador.</p>
-                <form class="admin-form" id="loginForm">
-                    <label>Email
-                        <input type="email" id="loginEmail" autocomplete="username" required>
-                    </label>
-                    <label>Contraseña
-                        <input type="password" id="loginPassword" autocomplete="current-password" required>
-                    </label>
-                    <button class="btn btn--primary btn--block" type="submit" id="loginBtn">Entrar</button>
+                <p class="admin-auth__text">Inicia sesión para gestionar los códigos de acceso a la carta.</p>
+
+                <form class="admin-login-form" id="loginForm" novalidate>
+                    <div class="admin-field">
+                        <label class="admin-field__label" for="loginEmail">Correo</label>
+                        <div class="admin-field__control">
+                            <svg class="admin-field__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 8l10 6l10 -6"/></svg>
+                            <input type="email" id="loginEmail" autocomplete="username" placeholder="tu@correo.com" required autofocus>
+                        </div>
+                    </div>
+                    <div class="admin-field">
+                        <label class="admin-field__label" for="loginPassword">Contraseña</label>
+                        <div class="admin-field__control">
+                            <svg class="admin-field__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                            <input type="password" id="loginPassword" autocomplete="current-password" placeholder="••••••••" required>
+                            <button class="admin-field__toggle" id="togglePassword" type="button" aria-label="Mostrar contraseña" aria-pressed="false">
+                                <svg class="icon-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5 -7 10 -7s10 7 10 7s-3.5 7 -10 7s-10 -7 -10 -7z"/><circle cx="12" cy="12" r="3"/></svg>
+                                <svg class="icon-eye-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 6.2A10.9 10.9 0 0 1 12 6c6.5 0 10 6 10 6a17.8 17.8 0 0 1 -3.1 3.8"/><path d="M6.6 6.6A17.4 17.4 0 0 0 2 12s3.5 7 10 7a10.9 10.9 0 0 0 4.4 -.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <button class="btn btn--primary btn--block admin-login-submit" type="submit" id="loginBtn">
+                        <span class="admin-btn__label">Entrar</span>
+                    </button>
                 </form>
-                <p class="admin-feedback" id="loginFeedback" role="status" aria-live="polite"></p>
+
+                <p class="admin-alert" id="loginFeedback" role="status" aria-live="polite" hidden></p>
+                <a class="admin-auth__back" href="./index.html">← Volver a la web</a>
             </div>
         </section>
 
@@ -38,6 +62,7 @@
                     <h1 class="admin-header__title">Códigos de acceso</h1>
                 </div>
                 <div class="admin-header__actions">
+                    <a class="btn btn--ghost admin-back" href="./index.html">← Volver a la web</a>
                     <span class="admin-user" id="adminUser"></span>
                     <button class="btn btn--ghost" id="logoutBtn" type="button">Cerrar sesión</button>
                 </div>
@@ -73,7 +98,7 @@
                     <p class="admin-feedback" id="generateFeedback" role="status" aria-live="polite"></p>
                     <div class="admin-result" id="generateResult" hidden>
                         <p class="admin-result__label">Código generado</p>
-                        <div class="admin-result__code" id="resultCode"></div>
+                        <input class="admin-result__code" id="resultCode" type="text" readonly aria-label="Código generado">
                         <div class="admin-result__actions">
                             <button class="btn btn--ghost" id="copyCodeBtn" type="button">Copiar</button>
                             <a class="btn btn--primary" id="sendCodeBtn" href="#" target="_blank" rel="noopener">Enviar por WhatsApp</a>
@@ -117,6 +142,8 @@
             </div>
         </section>
     </main>
+
+    <div class="admin-toast" id="adminToast" role="status" aria-live="polite"></div>
 
     <script src="js/config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
