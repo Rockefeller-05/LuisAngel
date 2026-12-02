@@ -35,7 +35,7 @@
 
   const ESTADOS = {
     disponible: { label: 'Disponible', cls: 'is-available' },
-    usado: { label: 'Usado', cls: 'is-used' },
+    activo: { label: 'Activo', cls: 'is-active' },
     caducado: { label: 'Caducado', cls: 'is-expired' },
     revocado: { label: 'Revocado', cls: 'is-revoked' }
   };
@@ -206,7 +206,8 @@
     const query = filterBuscar ? filterBuscar.value.trim().toLowerCase() : '';
 
     const rows = allCodes.filter((c) => {
-      if (estado !== 'todos' && c.estado !== estado) return false;
+      const normalized = c.estado === 'usado' ? 'activo' : c.estado;
+      if (estado !== 'todos' && normalized !== estado) return false;
       if (!query) return true;
       return (
         String(c.codigo || '').toLowerCase().includes(query) ||
@@ -221,9 +222,15 @@
     }
 
     codesBody.innerHTML = rows.map((c) => {
-      const meta = ESTADOS[c.estado] || { label: c.estado, cls: '' };
+      const normalized = c.estado === 'usado' ? 'activo' : c.estado;
+      const meta = ESTADOS[normalized] || { label: normalized, cls: '' };
+      const activado = c.activado_en || c.usado_en;
+      const ultimo = c.ultimo_uso_en || c.usado_en;
+      const usos = Number(c.usos) || (c.usado ? 1 : 0);
+      const caduca = c.expira_en || c.sesion_expira;
       const tel = waPhone(c.telefono);
-      const waMessage = 'Hola' + (c.cliente ? ' ' + c.cliente : '') + ', tu código de acceso es: ' + c.codigo;
+      const waMessage = 'Hola' + (c.cliente ? ' ' + c.cliente : '') + ', tu código de acceso es: ' + c.codigo +
+        '. Es válido durante ' + c.duracion_dias + ' día(s) desde el primer uso y puedes usarlo varias veces.';
       const copyBtn = `<button class="admin-link" data-copy="${esc(c.codigo)}" type="button">Copiar</button>`;
       const waBtn = tel
         ? `<a class="admin-link" href="https://wa.me/${tel}?text=${encodeURIComponent(waMessage)}" target="_blank" rel="noopener">WhatsApp</a>`
@@ -237,8 +244,8 @@
         <td data-label="Cliente">${esc(c.cliente || '—')}${c.telefono ? `<br><span class="admin-muted">${esc(c.telefono)}</span>` : ''}</td>
         <td data-label="Estado"><span class="admin-badge ${meta.cls}">${esc(meta.label)}</span></td>
         <td data-label="Creado">${fmtDate(c.creado_en)}</td>
-        <td data-label="Usado">${fmtDate(c.usado_en)}</td>
-        <td data-label="Caduca sesión">${fmtDate(c.sesion_expira)}</td>
+        <td data-label="Uso" title="Activado: ${fmtDate(activado)}"><span class="admin-usage">${usos} uso${usos === 1 ? '' : 's'}</span><br><span class="admin-muted">Últ.: ${fmtDate(ultimo)}</span></td>
+        <td data-label="Caduca">${fmtDate(caduca)}</td>
         <td data-label="Acciones" class="admin-actions">${copyBtn}${waBtn}${revokeBtn}</td>
       </tr>`;
     }).join('');
@@ -291,8 +298,8 @@
     const tel = waPhone(codigo.telefono);
     const mensaje = 'Hola' + (codigo.cliente ? ' ' + codigo.cliente : '') +
       ', aquí está tu código de acceso a la carta privada de Luis Angel Bartender: ' +
-      codigo.codigo + '. Es de un solo uso y el acceso durará ' +
-      codigo.duracion_dias + ' día(s).';
+      codigo.codigo + '. Es válido durante ' + codigo.duracion_dias +
+      ' día(s) desde el primer uso y puedes usarlo varias veces.';
     if (sendCodeBtn) {
       sendCodeBtn.href = tel
         ? `https://wa.me/${tel}?text=${encodeURIComponent(mensaje)}`
@@ -391,7 +398,7 @@
       hasGenerated = true;
       showGenerated(data.codigo);
       resetGenerateForm();
-      setFeedback(generateFeedback, 'Código generado correctamente.', 'ok');
+      setFeedback(generateFeedback, 'Código generado correctamente. Válido ' + data.codigo.duracion_dias + ' día(s) desde el primer uso.', 'ok');
       await loadCodes();
     } catch (err) {
       setFeedback(generateFeedback, 'Error: ' + (err && err.message ? err.message : 'no autorizado'), 'error');

@@ -257,7 +257,7 @@
     display: inline-block;
     margin-top: 22px;
     color: var(--text-muted);
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     text-decoration: none;
     transition: color 0.2s ease;
 }
@@ -551,7 +551,7 @@
 .admin-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
 }
 
 .admin-table th {
@@ -561,13 +561,13 @@
     text-transform: uppercase;
     color: var(--text-muted);
     font-weight: 600;
-    padding: 10px 8px;
+    padding: 9px 6px;
     border-bottom: 1px solid var(--border);
     white-space: nowrap;
 }
 
 .admin-table td {
-    padding: 11px 8px;
+    padding: 9px 6px;
     border-bottom: 1px solid var(--border);
     color: var(--text-secondary);
     vertical-align: top;
@@ -598,6 +598,11 @@
     font-size: 0.75rem;
 }
 
+.admin-usage {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
 .admin-badge {
     display: inline-block;
     padding: 3px 10px;
@@ -619,7 +624,8 @@
     border-color: rgba(46, 204, 113, 0.35);
 }
 
-.admin-badge.is-used {
+.admin-badge.is-used,
+.admin-badge.is-active {
     color: var(--accent);
     background: rgba(212, 168, 83, 0.14);
     border-color: rgba(212, 168, 83, 0.4);
@@ -639,7 +645,7 @@
 
 .admin-actions {
     display: flex;
-    gap: 10px;
+    gap: 8px;
     flex-wrap: wrap;
     align-items: center;
 }
@@ -649,7 +655,7 @@
     border: none;
     padding: 0;
     font-family: var(--font-body);
-    font-size: 0.76rem;
+    font-size: 0.72rem;
     color: var(--accent);
     text-decoration: underline;
     cursor: pointer;
