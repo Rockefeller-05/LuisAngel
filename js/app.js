@@ -31,14 +31,10 @@ const cartaStatus = document.getElementById('cartaStatus');
 const cartaLock = document.getElementById('cartaLock');
 const cartaUnlocked = document.getElementById('cartaUnlocked');
 const cartaSession = document.getElementById('cartaSession');
-const codeModal = document.getElementById('codeModal');
-const codeModalOverlay = document.getElementById('codeModalOverlay');
-const codeModalClose = document.getElementById('codeModalClose');
-const codeForm = document.getElementById('codeForm');
-const codeInput = document.getElementById('codeInput');
-const codeSubmitBtn = document.getElementById('codeSubmitBtn');
-const codeFeedback = document.getElementById('codeFeedback');
-const abrirCodigoBtn = document.getElementById('abrirCodigoBtn');
+const cartaCodeForm = document.getElementById('cartaCodeForm');
+const cartaCodeInput = document.getElementById('cartaCodeInput');
+const cartaCodeSubmit = document.getElementById('cartaCodeSubmit');
+const cartaCodeFeedback = document.getElementById('cartaCodeFeedback');
 
 let cocktails = [];
 let currentCocktail = null;
@@ -320,54 +316,47 @@ function openWhatsApp() {
   window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank');
 }
 
-function setCodeFeedback(message, type) {
-  if (!codeFeedback) return;
-  codeFeedback.textContent = message || '';
-  codeFeedback.classList.toggle('code-feedback--error', type === 'error');
-  codeFeedback.classList.toggle('code-feedback--ok', type === 'ok');
-}
-
-function openCodeModal() {
-  if (!codeModal) return;
-  codeModal.classList.add('active');
-  codeModal.setAttribute('aria-hidden', 'false');
-  document.body.style.overflow = 'hidden';
-  setCodeFeedback('');
-  setTimeout(() => codeInput && codeInput.focus(), 80);
-}
-
-function closeCodeModal() {
-  if (!codeModal) return;
-  codeModal.classList.remove('active');
-  codeModal.setAttribute('aria-hidden', 'true');
-  document.body.style.overflow = '';
+function setCartaCodeFeedback(message, type) {
+  if (!cartaCodeFeedback) return;
+  cartaCodeFeedback.textContent = message || '';
+  cartaCodeFeedback.classList.toggle('is-error', type === 'error');
+  cartaCodeFeedback.classList.toggle('is-ok', type === 'ok');
 }
 
 async function handleCodeSubmit(e) {
   e.preventDefault();
-  const codigo = (codeInput?.value || '').trim().toUpperCase();
-  if (!codigo) return;
+  const codigo = (cartaCodeInput?.value || '').trim().toUpperCase();
+  if (!codigo) {
+    setCartaCodeFeedback('Ingresa tu código de acceso.', 'error');
+    return;
+  }
 
-  codeInput?.blur();
-  setCodeFeedback('Verificando…');
-  if (codeSubmitBtn) codeSubmitBtn.disabled = true;
+  cartaCodeInput?.blur();
+  setCartaCodeFeedback('Verificando…');
+  if (cartaCodeSubmit) {
+    cartaCodeSubmit.disabled = true;
+    cartaCodeSubmit.textContent = 'Verificando…';
+  }
 
   try {
     const data = await rpc('canjear_codigo', { p_codigo: codigo });
     if (!data || !data.ok) {
-      setCodeFeedback((data && data.error) || 'Código inválido.', 'error');
+      setCartaCodeFeedback((data && data.error) || 'Código inválido.', 'error');
       return;
     }
     saveSession({ token: data.token, expira: data.expira });
     renderCocktails(data.recetas || []);
     showUnlocked(data.expira);
-    closeCodeModal();
-    if (codeInput) codeInput.value = '';
+    if (cartaCodeInput) cartaCodeInput.value = '';
+    setCartaCodeFeedback('');
     cartaSection?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (err) {
-    setCodeFeedback('No se pudo verificar. Revisa tu conexión e intenta de nuevo.', 'error');
+    setCartaCodeFeedback('No se pudo verificar. Revisa tu conexión e intenta de nuevo.', 'error');
   } finally {
-    if (codeSubmitBtn) codeSubmitBtn.disabled = false;
+    if (cartaCodeSubmit) {
+      cartaCodeSubmit.disabled = false;
+      cartaCodeSubmit.textContent = 'Desbloquear carta';
+    }
   }
 }
 
@@ -387,11 +376,8 @@ async function initCarta() {
   showLock();
 }
 
-function bindCodeModal() {
-  abrirCodigoBtn?.addEventListener('click', openCodeModal);
-  codeModalClose?.addEventListener('click', closeCodeModal);
-  codeModalOverlay?.addEventListener('click', closeCodeModal);
-  codeForm?.addEventListener('submit', handleCodeSubmit);
+function bindCartaCodeForm() {
+  cartaCodeForm?.addEventListener('submit', handleCodeSubmit);
 }
 
 function toggleTheme() {
@@ -451,7 +437,6 @@ if (modalCocktailContent) {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (modal?.classList.contains('active')) hideModal();
-    if (codeModal?.classList.contains('active')) closeCodeModal();
     return;
   }
 
@@ -471,7 +456,7 @@ function init() {
   initCarta();
   themeToggle?.addEventListener('click', toggleTheme);
   toggleBtn?.addEventListener('click', toggleCarta);
-  bindCodeModal();
+  bindCartaCodeForm();
 }
 
 init();

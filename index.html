@@ -186,7 +186,7 @@
             <div class="menu__header">
                 <p class="section__eyebrow">Nuestra carta</p>
                 <h2 class="menu__title">29 creaciones para tu barra</h2>
-                <p class="menu__count"><span id="cocktailCount">0</span> cócteles · desliza para ver</p>
+                <p class="menu__count"><span id="cocktailCount">29</span> cócteles · desliza para ver</p>
             </div>
 
             <div class="carta-lock" id="cartaLock">
@@ -194,11 +194,18 @@
                     <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.2" fill="currentColor" stroke="none"/><path d="M12 16.7v2"/></svg>
                 </div>
                 <h3 class="carta-lock__title">Carta privada</h3>
-                <p class="carta-lock__text">Nuestras recetas son exclusivas. Para ver la carta necesitas autorización del bartender.</p>
-                <div class="carta-lock__actions">
-                    <a class="btn btn--primary" id="solicitarAcceso" href="https://wa.me/51969434750?text=Hola%20Luis%20Angel%2C%20quiero%20solicitar%20acceso%20a%20la%20carta%20privada%20de%20c%C3%B3cteles.%20Mi%20nombre%20es%3A%20" target="_blank" rel="noopener">Solicitar acceso por WhatsApp</a>
-                    <button class="btn btn--ghost" id="abrirCodigoBtn" type="button">Ya tengo un código</button>
-                </div>
+                <p class="carta-lock__text">Nuestras recetas son exclusivas. Ingresa tu código de acceso para ver la carta.</p>
+
+                <form class="carta-code" id="cartaCodeForm" novalidate>
+                    <label class="carta-code__label" for="cartaCodeInput">Código de acceso</label>
+                    <div class="carta-code__box">
+                        <input class="carta-code__input" id="cartaCodeInput" name="codigo" type="text" placeholder="LA-XXXXXXXXXXXX" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" required>
+                        <button class="btn btn--primary carta-code__submit" id="cartaCodeSubmit" type="submit">Desbloquear carta</button>
+                    </div>
+                    <p class="carta-code__feedback" id="cartaCodeFeedback" role="status" aria-live="polite"></p>
+                </form>
+
+                <p class="carta-lock__request">¿No tienes código? <a class="carta-lock__request-link" href="https://wa.me/51969434750?text=Hola%20Luis%20Angel%2C%20quiero%20solicitar%20un%20c%C3%B3digo%20para%20ver%20la%20carta%20privada.%20Mi%20nombre%20es%3A%20" target="_blank" rel="noopener">Solicitar código</a></p>
                 <p class="carta-lock__hint">El código es válido durante el tiempo indicado y puedes usarlo varias veces.</p>
             </div>
 
@@ -370,24 +377,6 @@
                     </svg>
                     Pedir por WhatsApp
                 </button>
-            </div>
-        </div>
-    </div>
-
-    <div class="modal modal--code" id="codeModal" aria-hidden="true">
-        <div class="modal__overlay" id="codeModalOverlay"></div>
-        <div class="modal__content modal__content--code">
-            <button class="modal__close" id="codeModalClose" aria-label="Cerrar">&times;</button>
-            <div class="modal__body">
-                <p class="section__eyebrow">Acceso privado</p>
-                <h3 class="modal__name">Ingresa tu código</h3>
-                <p class="modal__description">Escribe el código que te envió Luis Angel por WhatsApp. Puedes volver a usar el mismo código si cambias de dispositivo o borras los datos del navegador.</p>
-                <form class="code-form" id="codeForm">
-                    <label class="code-form__label" for="codeInput">Código</label>
-                    <input class="code-form__input" id="codeInput" name="codigo" type="text" placeholder="LA-XXXXXXXXXXXX" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" required>
-                    <button class="btn btn--primary btn--block" id="codeSubmitBtn" type="submit">Desbloquear carta</button>
-                </form>
-                <p class="code-feedback" id="codeFeedback" role="status" aria-live="polite"></p>
             </div>
         </div>
     </div>
