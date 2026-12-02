@@ -1537,8 +1537,33 @@ img { max-width: 100%; height: auto; }
 }
 
 @media (max-width: 768px) {
+    .modal.modal--code {
+        align-items: center;
+        padding: 20px;
+    }
+
+    .modal--code .modal__content {
+        max-width: 440px;
+        max-height: 82svh;
+        border-radius: var(--radius-lg);
+        transform: translateY(16px) scale(0.96);
+    }
+
+    .modal--code.active .modal__content {
+        transform: translateY(0) scale(1);
+    }
+
+    .modal--code .modal__content::before {
+        display: none;
+    }
+
+    .modal--code .modal__body {
+        max-height: calc(82svh - 32px);
+        overflow-y: auto;
+    }
+
     .modal__content--code .modal__body {
-        padding: 32px 20px calc(28px + env(safe-area-inset-bottom));
+        padding: 28px 20px;
     }
 
     .carta-lock {

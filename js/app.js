@@ -292,6 +292,7 @@ async function handleCodeSubmit(e) {
   const codigo = (codeInput?.value || '').trim().toUpperCase();
   if (!codigo) return;
 
+  codeInput?.blur();
   setCodeFeedback('Verificando…');
   if (codeSubmitBtn) codeSubmitBtn.disabled = true;
 
