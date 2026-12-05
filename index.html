@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Luis Angel Bartender | Barra Profesional para Eventos</title>
-    <meta name="description" content="Barra móvil profesional para compromisos sociales, corporativos y privados. 3 planes: Clásica, Premium y Élite. Carta de 29 cócteles.">
+    <meta name="description" content="Barra móvil profesional para compromisos sociales, corporativos y privados. 3 planes: Clásica, Premium y Élite. Carta de 29 cócteles y mocktails sin alcohol.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -52,7 +52,7 @@
             <p class="hero__subtitle">Barra móvil profesional</p>
             <h1 class="hero__title">Tu evento,<br>nuestra barra</h1>
             <div class="hero__line"></div>
-            <p class="hero__description">Bartenders uniformados, insumos premium y <strong>29 cócteles</strong>. Tú pones el motivo, nosotros la experiencia.</p>
+            <p class="hero__description">Bartenders uniformados, insumos premium y <strong>29 cócteles</strong> y mocktails. Tú pones el motivo, nosotros la experiencia.</p>
             <div class="hero__ctas">
                 <a class="btn btn--primary" href="#planes">Ver planes</a>
                 <a class="btn btn--ghost" href="#carta">Ver carta</a>
@@ -180,36 +180,91 @@
         </div>
     </section>
 
-    <!-- CARTA (privada) -->
+    <!-- CARTA (categorías y acceso privado) -->
     <main class="menu" id="carta">
         <div class="container">
             <div class="menu__header">
                 <p class="section__eyebrow">Nuestra carta</p>
-                <h2 class="menu__title">29 creaciones para tu barra</h2>
-                <p class="menu__count"><span id="cocktailCount">29</span> cócteles · desliza para ver</p>
+                <h2 class="menu__title">Elige tu categoría</h2>
+                <p class="menu__count">Cócteles, mocktails y bebidas calientes · desliza para explorar</p>
             </div>
 
-            <div class="carta-lock" id="cartaLock">
+            <div class="categorias__grid rail" data-rail="categorias">
+                <article class="plan-card category-card" data-category-card="cocteles">
+                    <div class="category-card__preview">
+                        <img class="category-card__image" id="categoryPreviewCoctelesImg" src="images/chilcano-de-pisco.jpg" alt="Vista previa de cóctel" loading="lazy">
+                        <div class="category-card__preview-overlay">
+                            <span class="category-card__preview-kicker">Vista previa</span>
+                            <strong class="category-card__preview-name" id="categoryPreviewCoctelesName">Chilcano de Pisco</strong>
+                            <span class="category-card__preview-desc" id="categoryPreviewCoctelesDesc">El Refresco de Bandera</span>
+                        </div>
+                    </div>
+                    <div class="plan-card__head">
+                        <h3>Cócteles</h3><span class="plan-card__badge" id="categoryBadgeCocteles">29 opciones</span>
+                    </div>
+                    <p class="category-card__desc">Clásicos, tropicales y de autor. Una selección para cada momento.</p>
+                    <button class="btn btn--primary btn--block category-card__cta" type="button" data-category-open="cocteles">Ver cócteles</button>
+                </article>
+
+                <article class="plan-card category-card" data-category-card="mocktails">
+                    <div class="category-card__preview">
+                        <img class="category-card__image" id="categoryPreviewMocktailsImg" src="images/mocktails/mojito-virgen.jpg" alt="Vista previa de mocktail" loading="lazy">
+                        <div class="category-card__preview-overlay">
+                            <span class="category-card__preview-kicker">Vista previa</span>
+                            <strong class="category-card__preview-name" id="categoryPreviewMocktailsName">Mojito Virgen</strong>
+                            <span class="category-card__preview-desc" id="categoryPreviewMocktailsDesc">Mojito sin alcohol</span>
+                        </div>
+                    </div>
+                    <div class="plan-card__head">
+                        <h3>Mocktails</h3><span class="plan-card__badge plan-card__badge--accent" id="categoryBadgeMocktails">8 · Sin alcohol</span>
+                    </div>
+                    <p class="category-card__desc">Cócteles sin alcohol, frescos y llenos de sabor.</p>
+                    <button class="btn btn--ghost btn--block category-card__cta" type="button" data-category-open="mocktails">Ver mocktails</button>
+                </article>
+
+                <article class="plan-card category-card category-card--soon">
+                    <div class="category-card__preview category-card__preview--soon">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 10h2a2 2 0 0 1 0 4h-2"/><path d="M8 3c0 1-1 1.5-1 2.5S8 7 8 7"/><path d="M12 3c0 1-1 1.5-1 2.5S12 7 12 7"/></svg>
+                        <span>Muy pronto</span>
+                    </div>
+                    <div class="plan-card__head">
+                        <h3>Bebidas calientes</h3><span class="plan-card__badge">Próximamente</span>
+                    </div>
+                    <p class="category-card__desc">Café, infusiones y bebidas reconfortantes.</p>
+                    <button class="btn btn--ghost btn--block" type="button" disabled>Próximamente</button>
+                </article>
+            </div>
+            <div class="rail__dots" data-rail-dots="categorias" role="group" aria-label="Navegación de categorías"></div>
+
+            <div class="carta-lock" id="cartaLock" hidden>
                 <div class="carta-lock__icon" aria-hidden="true">
                     <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.2" fill="currentColor" stroke="none"/><path d="M12 16.7v2"/></svg>
                 </div>
-                <h3 class="carta-lock__title">Carta privada</h3>
-                <p class="carta-lock__text">Nuestras recetas son exclusivas. Ingresa tu código de acceso para ver la carta.</p>
+                <h3 class="carta-lock__title" id="cartaGateTitle">Cócteles</h3>
+                <p class="carta-lock__text" id="cartaGateText">Ingresa tu código para ver la categoría completa y sus recetas.</p>
 
                 <form class="carta-code" id="cartaCodeForm" novalidate>
                     <label class="carta-code__label" for="cartaCodeInput">Código de acceso</label>
                     <div class="carta-code__box">
                         <input class="carta-code__input" id="cartaCodeInput" name="codigo" type="text" placeholder="LA-XXXXXXXXXXXX" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" required>
-                        <button class="btn btn--primary carta-code__submit" id="cartaCodeSubmit" type="submit">Desbloquear carta</button>
+                        <button class="btn btn--primary carta-code__submit" id="cartaCodeSubmit" type="submit">Desbloquear</button>
                     </div>
                     <p class="carta-code__feedback" id="cartaCodeFeedback" role="status" aria-live="polite"></p>
                 </form>
 
-                <p class="carta-lock__request">¿No tienes código? <a class="carta-lock__request-link" href="https://wa.me/51969434750?text=Hola%20Luis%20Angel%2C%20quiero%20solicitar%20un%20c%C3%B3digo%20para%20ver%20la%20carta%20privada.%20Mi%20nombre%20es%3A%20" target="_blank" rel="noopener">Solicitar código</a></p>
+                <p class="carta-lock__request">¿No tienes código? <a class="carta-lock__request-link" id="cartaRequestLink" href="https://wa.me/51969434750?text=Hola%20Luis%20Angel%2C%20quiero%20solicitar%20un%20c%C3%B3digo%20para%20ver%20la%20carta%20privada.%20Mi%20nombre%20es%3A%20" target="_blank" rel="noopener">Solicitar código</a></p>
                 <p class="carta-lock__hint">El código es válido durante el tiempo indicado y puedes usarlo varias veces.</p>
             </div>
 
             <div class="carta-unlocked" id="cartaUnlocked" hidden>
+                <div class="carta-results__head">
+                    <div>
+                        <p class="carta-results__eyebrow">Categoría desbloqueada</p>
+                        <h3 class="carta-results__title" id="cartaResultsTitle">Cócteles</h3>
+                        <p class="carta-results__count" id="cartaResultsCount">29 cócteles</p>
+                    </div>
+                    <button id="changeCategoryBtn" class="btn btn--ghost btn--sm" type="button">Cambiar categoría</button>
+                </div>
                 <p class="carta-session" id="cartaSession" role="status"></p>
                 <div class="menu__grid rail" id="cocktailGrid" data-rail="carta"></div>
                 <div class="rail__progress" data-rail-progress="carta" aria-hidden="true"><span></span></div>
@@ -337,7 +392,7 @@
     <footer class="footer">
         <div class="container footer__grid">
             <div>
-                <strong>Luis Angel Bartender</strong><br>Barra móvil profesional — Juliaca, Puno, Perú<br>Carta 29 cócteles &copy; 2026
+                <strong>Luis Angel Bartender</strong><br>Barra móvil profesional — Juliaca, Puno, Perú<br>Carta de cócteles y mocktails &copy; 2026
             </div>
             <div class="footer__links">
                 <a href="#servicios">Servicios</a><a href="#planes">Planes</a><a href="#carta">Carta</a><a href="#contacto">Contacto</a>

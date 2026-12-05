@@ -139,14 +139,20 @@
   }
 
   // Rails horizontales genéricos (móvil)
-  const railLabels = { servicios:'Servicios', planes:'Planes', beneficios:'Beneficios', resenas:'Reseñas', carta:'Carta de cócteles' };
+  const railLabels = { servicios:'Servicios', planes:'Planes', beneficios:'Beneficios', resenas:'Reseñas', carta:'Carta de cócteles', categorias:'Categorías de la carta' };
   const railMobile = window.matchMedia('(max-width: 768px)');
 
   function initRail(track, dotsContainer){
-    if(track.dataset.railReady === '1') return;
+    if(track.__railCleanup){
+      track.__railCleanup();
+      track.__railCleanup = null;
+    }
+    if(dotsContainer) dotsContainer.innerHTML = '';
     const cards = [...track.children];
-    if(!cards.length) return;
-    track.dataset.railReady = '1';
+    if(!cards.length){
+      track.removeAttribute('tabindex');
+      return;
+    }
     const key = track.dataset.rail;
     track.setAttribute('role', 'region');
     track.setAttribute('aria-label', railLabels[key] || 'Carrusel');
@@ -202,25 +208,27 @@
       });
     }
 
+    const controller = new AbortController();
+    track.__railCleanup = () => controller.abort();
     let raf = null;
     track.addEventListener('scroll', ()=>{
       if(raf) return;
       raf = requestAnimationFrame(()=>{ raf = null; update(); });
-    }, {passive:true});
+    }, {passive:true, signal: controller.signal});
 
     track.addEventListener('keydown', (e)=>{
       if(e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
       e.preventDefault();
       const next = Math.min(cards.length - 1, Math.max(0, activeIndex() + (e.key === 'ArrowRight' ? 1 : -1)));
       goTo(next);
-    });
+    }, {signal: controller.signal});
 
     update();
   }
 
   function syncRailTabindex(){
     document.querySelectorAll('[data-rail]').forEach(track=>{
-      if(railMobile.matches) track.setAttribute('tabindex', '0');
+      if(railMobile.matches && track.children.length) track.setAttribute('tabindex', '0');
       else track.removeAttribute('tabindex');
     });
   }

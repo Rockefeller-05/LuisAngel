@@ -35,14 +35,80 @@ const cartaCodeForm = document.getElementById('cartaCodeForm');
 const cartaCodeInput = document.getElementById('cartaCodeInput');
 const cartaCodeSubmit = document.getElementById('cartaCodeSubmit');
 const cartaCodeFeedback = document.getElementById('cartaCodeFeedback');
+const categoryGrid = document.querySelector('.categorias__grid');
+const categoryCards = [...document.querySelectorAll('[data-category-card]')];
+const categoryButtons = [...document.querySelectorAll('[data-category-open]')];
+const cartaGateTitle = document.getElementById('cartaGateTitle');
+const cartaGateText = document.getElementById('cartaGateText');
+const cartaRequestLink = document.getElementById('cartaRequestLink');
+const cartaResultsTitle = document.getElementById('cartaResultsTitle');
+const cartaResultsCount = document.getElementById('cartaResultsCount');
+const changeCategoryBtn = document.getElementById('changeCategoryBtn');
+
+const PREVIEW_INTERVAL = 5000;
+const CATEGORY_META = {
+  cocteles: {
+    label: 'Cócteles',
+    gateLabel: 'Cócteles',
+    plural: 'cócteles',
+    gateText: 'Ingresa tu código para ver todos los cócteles y sus recetas.'
+  },
+  mocktails: {
+    label: 'Mocktails',
+    gateLabel: 'Mocktails (sin alcohol)',
+    plural: 'mocktails',
+    gateText: 'Ingresa tu código para ver todos los mocktails y sus recetas.'
+  }
+};
+const FALLBACK_PREVIEWS = {
+  cocteles: [
+    { nombre: 'Chilcano de Pisco', imagen: 'images/chilcano-de-pisco.jpg', slogan: 'El Refresco de Bandera' },
+    { nombre: 'Pisco Sour', imagen: 'images/pisco-sour.jpg', slogan: 'Símbolo Cultural' },
+    { nombre: 'Mojito', imagen: 'images/mojito.jpg', slogan: 'El Clásico Tropical Reinterpretado' },
+    { nombre: 'Piña Colada', imagen: 'images/pina-colada.jpg', slogan: 'La Dulzura del Caribe' },
+    { nombre: 'Tequila Sunrise', imagen: 'images/tequila-sunrise.jpg', slogan: 'El Amanecer en un Vaso' },
+    { nombre: 'Espresso Martini', imagen: 'images/espresso-martini.jpg', slogan: 'Energía Nocturna' }
+  ],
+  mocktails: [
+    { nombre: 'Mojito Virgen', imagen: 'images/mocktails/mojito-virgen.jpg', slogan: 'Mojito sin alcohol' },
+    { nombre: 'Sunrise', imagen: 'images/mocktails/sunrise.jpg', slogan: 'Amanecer sin alcohol' },
+    { nombre: 'Shirley Temple', imagen: 'images/mocktails/shirley-temple.jpg', slogan: 'El clásico dulce' },
+    { nombre: 'Piña Colada virgen', imagen: 'images/mocktails/pina-colada-virgen.jpg', slogan: 'Tropical y cremoso' },
+    { nombre: 'Hada Verde', imagen: 'images/mocktails/hada-verde.jpg', slogan: 'Magia de menta' },
+    { nombre: 'Huracán', imagen: 'images/mocktails/huracan.jpg', slogan: 'Huracán tropical' }
+  ]
+};
+const previewEls = {
+  cocteles: {
+    img: document.getElementById('categoryPreviewCoctelesImg'),
+    name: document.getElementById('categoryPreviewCoctelesName'),
+    desc: document.getElementById('categoryPreviewCoctelesDesc'),
+    badge: document.getElementById('categoryBadgeCocteles')
+  },
+  mocktails: {
+    img: document.getElementById('categoryPreviewMocktailsImg'),
+    name: document.getElementById('categoryPreviewMocktailsName'),
+    desc: document.getElementById('categoryPreviewMocktailsDesc'),
+    badge: document.getElementById('categoryBadgeMocktails')
+  }
+};
 
 let cocktails = [];
+let allRecipes = [];
+let previewData = {};
+let selectedCategory = null;
+let previewTimer = null;
+let previewPaused = false;
+let sessionExpira = null;
+let hasSession = false;
+let sessionLoadPromise = null;
 let currentCocktail = null;
 let currentIndex = -1;
 let isExpanded = false;
 let revealObserver = null;
 
 const mobileCartaQuery = window.matchMedia('(max-width: 768px)');
+const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 try { isExpanded = localStorage.getItem(STORAGE_KEY) === '1'; } catch (e) {}
 
 function configOk() {
@@ -92,20 +158,169 @@ function formatFecha(value) {
   } catch (e) { return ''; }
 }
 
-function showLock() {
+function setSessionBanner(expira) {
+  if (!cartaSession) return;
+  const fecha = formatFecha(expira);
+  cartaSession.textContent = fecha
+    ? `Acceso activo · válido hasta ${fecha}`
+    : 'Acceso activo';
+}
+
+function updateRequestLink(category) {
+  if (!cartaRequestLink) return;
+  const meta = CATEGORY_META[category] || CATEGORY_META.cocteles;
+  const text = `Hola Luis Angel, quiero solicitar un código para ver ${meta.gateLabel} de la carta privada. Mi nombre es: `;
+  cartaRequestLink.href = `https://wa.me/51969434750?text=${encodeURIComponent(text)}`;
+}
+
+function scrollToSection(el) {
+  if (!el) return;
+  el.scrollIntoView({ behavior: reduceMotionQuery.matches ? 'auto' : 'smooth', block: 'start' });
+}
+
+function initPreviewData() {
+  previewData = {
+    cocteles: { items: FALLBACK_PREVIEWS.cocteles.slice(), index: 0, total: 29 },
+    mocktails: { items: FALLBACK_PREVIEWS.mocktails.slice(), index: 0, total: 8 }
+  };
+  applyCategoryPreview('cocteles', 0, false);
+  applyCategoryPreview('mocktails', 0, false);
+  updateBadges();
+}
+
+function applyCategoryPreview(category, index, animate) {
+  const state = previewData[category];
+  const els = previewEls[category];
+  if (!state || !state.items.length || !els) return;
+  const item = state.items[index % state.items.length];
+  const card = document.querySelector(`[data-category-card="${category}"]`);
+  const preview = card?.querySelector('.category-card__preview');
+  const update = () => {
+    if (els.img && item.imagen) {
+      els.img.src = item.imagen;
+      els.img.alt = `Vista previa de ${item.nombre}`;
+    }
+    if (els.name) els.name.textContent = item.nombre || '';
+    if (els.desc) els.desc.textContent = item.slogan || '';
+  };
+  if (!animate || reduceMotionQuery.matches || !preview) {
+    update();
+    return;
+  }
+  preview.classList.add('is-switching');
+  window.setTimeout(() => {
+    update();
+    preview.classList.remove('is-switching');
+  }, 180);
+}
+
+function updateBadges() {
+  const coctelesTotal = previewData.cocteles?.total ?? 29;
+  const mocktailsTotal = previewData.mocktails?.total ?? 8;
+  if (previewEls.cocteles.badge) previewEls.cocteles.badge.textContent = `${coctelesTotal} opciones`;
+  if (previewEls.mocktails.badge) previewEls.mocktails.badge.textContent = `${mocktailsTotal} · Sin alcohol`;
+}
+
+function rotatePreviews() {
+  ['cocteles', 'mocktails'].forEach((category) => {
+    const state = previewData[category];
+    if (!state || state.items.length < 2) return;
+    state.index = (state.index + 1) % state.items.length;
+    applyCategoryPreview(category, state.index, true);
+  });
+}
+
+function startPreviewRotation() {
+  if (previewTimer || reduceMotionQuery.matches) return;
+  previewTimer = window.setInterval(() => {
+    if (document.hidden || previewPaused) return;
+    rotatePreviews();
+  }, PREVIEW_INTERVAL);
+}
+
+function stopPreviewRotation() {
+  if (previewTimer) {
+    window.clearInterval(previewTimer);
+    previewTimer = null;
+  }
+}
+
+async function loadPreviews() {
+  try {
+    const data = await rpc('carta_previews');
+    if (!Array.isArray(data) || !data.length) return;
+    const grouped = { cocteles: [], mocktails: [] };
+    data.forEach((row) => {
+      if (grouped[row.categoria]) grouped[row.categoria].push(row);
+    });
+    Object.keys(grouped).forEach((category) => {
+      const items = grouped[category];
+      if (!items.length) return;
+      const total = Number(items[0].total) || items.length;
+      previewData[category] = { items, index: 0, total };
+      applyCategoryPreview(category, 0, false);
+    });
+    updateBadges();
+    startPreviewRotation();
+  } catch (e) {}
+}
+
+function setActiveCategory(category) {
+  categoryCards.forEach((card) => {
+    const active = card.dataset.categoryCard === category;
+    card.classList.toggle('is-active', active);
+    card.setAttribute('aria-current', active ? 'true' : 'false');
+  });
+}
+
+function showCategoryGate(category) {
+  selectedCategory = category;
+  setActiveCategory(category);
+  const meta = CATEGORY_META[category] || CATEGORY_META.cocteles;
+  if (cartaGateTitle) cartaGateTitle.textContent = meta.gateLabel;
+  if (cartaGateText) cartaGateText.textContent = meta.gateText;
+  updateRequestLink(category);
+  setCartaCodeFeedback('');
   if (cartaLock) cartaLock.hidden = false;
   if (cartaUnlocked) cartaUnlocked.hidden = true;
   if (cartaSession) cartaSession.textContent = '';
+  scrollToSection(cartaLock);
+  if (!mobileCartaQuery.matches) cartaCodeInput?.focus({ preventScroll: true });
 }
 
-function showUnlocked(expira) {
+function showCategoryResults(category) {
+  selectedCategory = category;
+  setActiveCategory(category);
+  const meta = CATEGORY_META[category] || CATEGORY_META.cocteles;
+  const items = allRecipes.filter((recipe) => (recipe.categoria || 'cocteles') === category);
+  if (cartaResultsTitle) cartaResultsTitle.textContent = meta.label;
+  if (cartaResultsCount) {
+    cartaResultsCount.textContent = items.length ? `${items.length} ${meta.plural}` : 'Próximamente';
+  }
   if (cartaLock) cartaLock.hidden = true;
   if (cartaUnlocked) cartaUnlocked.hidden = false;
-  if (cartaSession) {
-    const fecha = formatFecha(expira);
-    cartaSession.textContent = fecha
-      ? `Carta desbloqueada · acceso válido hasta ${fecha}`
-      : 'Carta desbloqueada';
+  setSessionBanner(sessionExpira);
+  if (items.length) {
+    renderCocktails(items);
+  } else {
+    cocktails = [];
+    if (grid) grid.innerHTML = `<p class="carta-empty">Muy pronto tendremos ${meta.plural} disponibles.</p>`;
+    toggleBtn?.closest('.menu__actions')?.setAttribute('hidden', '');
+    if (cartaStatus) cartaStatus.textContent = '';
+    if (typeof window.__initRails === 'function') window.__initRails();
+  }
+  scrollToSection(cartaUnlocked);
+}
+
+async function selectCategory(category) {
+  if (!CATEGORY_META[category]) return;
+  selectedCategory = category;
+  setActiveCategory(category);
+  if (sessionLoadPromise) await sessionLoadPromise;
+  if (hasSession && allRecipes.length) {
+    showCategoryResults(category);
+  } else {
+    showCategoryGate(category);
   }
 }
 
@@ -150,6 +365,7 @@ function createCard(cocktail, index) {
 function applyCartaState() {
   if (!grid) return;
   const compactView = mobileCartaQuery.matches;
+  const meta = CATEGORY_META[selectedCategory] || { plural: 'bebidas' };
   const cards = [...grid.children];
   cards.forEach((card, i) => {
     const hide = !compactView && !isExpanded && i >= INITIAL_VISIBLE;
@@ -168,8 +384,8 @@ function applyCartaState() {
   }
   if (cartaStatus) {
     cartaStatus.textContent = compactView || isExpanded
-      ? `Mostrando ${cocktails.length} cócteles`
-      : `Mostrando ${INITIAL_VISIBLE} de ${cocktails.length} cócteles`;
+      ? `Mostrando ${cocktails.length} ${meta.plural}`
+      : `Mostrando ${INITIAL_VISIBLE} de ${cocktails.length} ${meta.plural}`;
   }
 }
 
@@ -198,6 +414,7 @@ function renderCocktails(list) {
   grid.innerHTML = '';
   cocktails.forEach((cocktail, index) => grid.appendChild(createCard(cocktail, index)));
   if (cocktailCount) cocktailCount.textContent = cocktails.length;
+  toggleBtn?.closest('.menu__actions')?.removeAttribute('hidden');
   applyCartaState();
   setupScrollReveal();
   if (typeof window.__initRails === 'function') window.__initRails();
@@ -323,6 +540,36 @@ function setCartaCodeFeedback(message, type) {
   cartaCodeFeedback.classList.toggle('is-ok', type === 'ok');
 }
 
+function updateCategoryCounts() {
+  if (!allRecipes.length) return;
+  const counts = { cocteles: 0, mocktails: 0 };
+  allRecipes.forEach((recipe) => {
+    const category = recipe.categoria || 'cocteles';
+    if (Object.prototype.hasOwnProperty.call(counts, category)) counts[category] += 1;
+  });
+  if (previewData.cocteles && counts.cocteles) previewData.cocteles.total = counts.cocteles;
+  if (previewData.mocktails && counts.mocktails) previewData.mocktails.total = counts.mocktails;
+  updateBadges();
+}
+
+async function loadSessionRecipes(session) {
+  try {
+    const data = await rpc('carta_con_token', { p_token: session.token });
+    if (data && data.ok && Array.isArray(data.recetas)) {
+      allRecipes = data.recetas;
+      sessionExpira = data.expira || session.expira;
+      hasSession = true;
+      updateCategoryCounts();
+      return true;
+    }
+  } catch (e) {}
+  clearSession();
+  hasSession = false;
+  allRecipes = [];
+  sessionExpira = null;
+  return false;
+}
+
 async function handleCodeSubmit(e) {
   e.preventDefault();
   const codigo = (cartaCodeInput?.value || '').trim().toUpperCase();
@@ -344,36 +591,37 @@ async function handleCodeSubmit(e) {
       setCartaCodeFeedback((data && data.error) || 'Código inválido.', 'error');
       return;
     }
+    allRecipes = Array.isArray(data.recetas) ? data.recetas : [];
+    sessionExpira = data.expira || null;
+    hasSession = true;
     saveSession({ token: data.token, expira: data.expira });
-    renderCocktails(data.recetas || []);
-    showUnlocked(data.expira);
+    updateCategoryCounts();
     if (cartaCodeInput) cartaCodeInput.value = '';
     setCartaCodeFeedback('');
-    cartaSection?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showCategoryResults(selectedCategory || 'cocteles');
   } catch (err) {
     setCartaCodeFeedback('No se pudo verificar. Revisa tu conexión e intenta de nuevo.', 'error');
   } finally {
     if (cartaCodeSubmit) {
       cartaCodeSubmit.disabled = false;
-      cartaCodeSubmit.textContent = 'Desbloquear carta';
+      cartaCodeSubmit.textContent = 'Desbloquear';
     }
   }
 }
 
 async function initCarta() {
+  initPreviewData();
+  startPreviewRotation();
+  loadPreviews();
   const session = getSession();
   if (session && session.token && session.expira && new Date(session.expira).getTime() > Date.now()) {
-    try {
-      const data = await rpc('carta_con_token', { p_token: session.token });
-      if (data && data.ok && Array.isArray(data.recetas)) {
-        renderCocktails(data.recetas);
-        showUnlocked(data.expira || session.expira);
-        return;
-      }
-    } catch (e) {}
+    sessionExpira = session.expira;
+    sessionLoadPromise = loadSessionRecipes(session);
+    await sessionLoadPromise;
+    sessionLoadPromise = null;
+  } else if (session) {
     clearSession();
   }
-  showLock();
 }
 
 function bindCartaCodeForm() {
@@ -451,12 +699,53 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+function bindCategoryInteractions() {
+  categoryButtons.forEach((button) => {
+    button.addEventListener('click', () => selectCategory(button.dataset.categoryOpen));
+  });
+  categoryCards.forEach((card) => {
+    card.addEventListener('click', (event) => {
+      if (event.target.closest('button, a')) return;
+      selectCategory(card.dataset.categoryCard);
+    });
+  });
+  changeCategoryBtn?.addEventListener('click', () => {
+    scrollToSection(categoryGrid || cartaSection);
+    const active = categoryCards.find((card) => card.dataset.categoryCard === selectedCategory);
+    active?.querySelector('[data-category-open]')?.focus({ preventScroll: true });
+  });
+}
+
+if (categoryGrid) {
+  categoryGrid.addEventListener('pointerenter', () => { previewPaused = true; });
+  categoryGrid.addEventListener('pointerleave', () => { previewPaused = false; });
+  categoryGrid.addEventListener('focusin', () => { previewPaused = true; });
+  categoryGrid.addEventListener('focusout', () => { previewPaused = false; });
+}
+
+if (reduceMotionQuery.addEventListener) {
+  reduceMotionQuery.addEventListener('change', () => {
+    if (reduceMotionQuery.matches) stopPreviewRotation();
+    else startPreviewRotation();
+  });
+} else if (reduceMotionQuery.addListener) {
+  reduceMotionQuery.addListener(() => {
+    if (reduceMotionQuery.matches) stopPreviewRotation();
+    else startPreviewRotation();
+  });
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) startPreviewRotation();
+});
+
 function init() {
   loadTheme();
   initCarta();
   themeToggle?.addEventListener('click', toggleTheme);
   toggleBtn?.addEventListener('click', toggleCarta);
   bindCartaCodeForm();
+  bindCategoryInteractions();
 }
 
 init();
