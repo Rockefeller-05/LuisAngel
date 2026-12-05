@@ -28,6 +28,76 @@
     });
   });
 
+  // Hero background slideshow
+  const heroSlides = [...document.querySelectorAll('.hero__slide')];
+  const heroSection = document.getElementById('hero');
+  if (heroSlides.length > 1) {
+    const HERO_INTERVAL = 6500;
+    let heroIndex = 0;
+    let heroTimer = null;
+    let heroVisible = true;
+
+    const showHeroSlide = (index) => {
+      heroSlides.forEach((slide, i) => slide.classList.toggle('is-active', i === index));
+    };
+    const nextHeroSlide = () => {
+      heroIndex = (heroIndex + 1) % heroSlides.length;
+      showHeroSlide(heroIndex);
+    };
+    const startHero = () => {
+      if (heroTimer || reduceMotion.matches || !heroVisible || document.hidden) return;
+      heroTimer = window.setInterval(() => {
+        if (document.hidden || !heroVisible) return;
+        nextHeroSlide();
+      }, HERO_INTERVAL);
+    };
+    const stopHero = () => {
+      if (heroTimer) {
+        window.clearInterval(heroTimer);
+        heroTimer = null;
+      }
+    };
+    const preloadHero = () => {
+      heroSlides.slice(1).forEach((slide) => {
+        const img = new Image();
+        img.src = slide.currentSrc || slide.src;
+      });
+    };
+
+    if ('IntersectionObserver' in window && heroSection) {
+      new IntersectionObserver((entries) => {
+        heroVisible = entries[0].isIntersecting;
+        if (heroVisible) startHero();
+        else stopHero();
+      }, { threshold: 0.05 }).observe(heroSection);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopHero();
+      else startHero();
+    });
+
+    const onReduceMotionChange = () => {
+      if (reduceMotion.matches) {
+        stopHero();
+        heroIndex = 0;
+        showHeroSlide(0);
+      } else {
+        startHero();
+      }
+    };
+    if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', onReduceMotionChange);
+    else if (reduceMotion.addListener) reduceMotion.addListener(onReduceMotionChange);
+
+    if (reduceMotion.matches) {
+      showHeroSlide(0);
+    } else {
+      if (window.requestIdleCallback) window.requestIdleCallback(preloadHero);
+      else window.setTimeout(preloadHero, 1200);
+      startHero();
+    }
+  }
+
   // Testimonials
   const testimonials = [
     {name:"María & Jorge", role:"Boda · Puno", stars:5, text:"La barra fue el alma de la fiesta. Puntuales, elegantes y los chilcanos volaron. ¡Todos preguntaron por el bartender!"},
@@ -57,7 +127,7 @@
     `).join('');
   }
 
-  // Donde estuvimos - 9 fotos reales imagenessss
+  // Donde estuvimos - 10 fotos reales imagenessss
   const eventos = [
     {img:"images/eventos/evento-01.jpg", titulo:"Boda — Salón Los Andes", lugar:"Juliaca", fecha:"18 May 2026", plan:"Premium · 140 invit.", alt:"Boda Juliaca barra Premium"},
     {img:"images/eventos/evento-02.jpg", titulo:"Corporativo — Hotel Hacienda", lugar:"Puno", fecha:"02 Jun 2026", plan:"Clásica · 90 invit.", alt:"Corporativo Puno barra Clásica"},
@@ -67,7 +137,8 @@
     {img:"images/eventos/evento-06.jpg", titulo:"Aniversario — Centro Convenciones", lugar:"Cusco", fecha:"28 Jul 2026", plan:"Élite · 200 invit.", alt:"Aniversario Cusco"},
     {img:"images/eventos/evento-07.jpg", titulo:"Inauguración — Local Tacna", lugar:"Tacna", fecha:"08 Ago 2026", plan:"Premium · 80 invit.", alt:"Tacna Premium"},
     {img:"images/eventos/evento-08.jpg", titulo:"Matrimonio — Salón Imperial", lugar:"Juliaca", fecha:"15 Ago 2026", plan:"Premium · 130 invit.", alt:"Matrimonio Juliaca Premium"},
-    {img:"images/eventos/evento-09.jpg", titulo:"Corporativo — Moquegua Centro", lugar:"Moquegua", fecha:"22 Ago 2026", plan:"Clásica · 70 invit.", alt:"Corporativo Moquegua Clásica"}
+    {img:"images/eventos/evento-09.jpg", titulo:"Corporativo — Moquegua Centro", lugar:"Moquegua", fecha:"22 Ago 2026", plan:"Clásica · 70 invit.", alt:"Corporativo Moquegua Clásica"},
+    {img:"images/eventos/evento-10.jpg", titulo:"Matrimonio — Casona Los Apus", lugar:"Cusco", fecha:"03 Dic 2026", plan:"Premium · 160 invit.", alt:"Matrimonio Cusco barra Premium"}
   ];
   const eTrack = document.getElementById('eventsTrack');
   const eDots = document.getElementById('eventsDots');

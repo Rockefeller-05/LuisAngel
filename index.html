@@ -40,7 +40,13 @@
 
     <!-- HERO BARTENDER -->
     <header class="hero" id="hero">
-        <div class="hero__bg"></div>
+        <div class="hero__bg" aria-hidden="true">
+            <img class="hero__slide is-active" src="images/hero-barra.jpeg" width="1600" height="1200" alt="" fetchpriority="high" decoding="async">
+            <img class="hero__slide" src="images/hero/hero-01-neon-1920.jpg" srcset="images/hero/hero-01-neon-960.jpg 960w, images/hero/hero-01-neon-1920.jpg 1920w" sizes="100vw" width="1920" height="2560" alt="" decoding="async">
+            <img class="hero__slide" src="images/hero/hero-02-evento-1920.jpg" srcset="images/hero/hero-02-evento-960.jpg 960w, images/hero/hero-02-evento-1920.jpg 1920w" sizes="100vw" width="1920" height="2560" alt="" loading="lazy" decoding="async">
+            <img class="hero__slide" src="images/hero/hero-03-barra-blanca-1920.jpg" srcset="images/hero/hero-03-barra-blanca-960.jpg 960w, images/hero/hero-03-barra-blanca-1920.jpg 1920w" sizes="100vw" width="1920" height="1440" alt="" loading="lazy" decoding="async">
+            <img class="hero__slide" src="images/hero/hero-04-exterior-1920.jpg" srcset="images/hero/hero-04-exterior-960.jpg 960w, images/hero/hero-04-exterior-1920.jpg 1920w" sizes="100vw" width="1920" height="1440" alt="" loading="lazy" decoding="async">
+        </div>
         <div class="hero__decor hero__decor--1"></div>
         <div class="hero__decor hero__decor--2"></div>
         <div class="hero__decor hero__decor--3"></div>
@@ -309,7 +315,7 @@
             <div class="section__header">
                 <p class="section__eyebrow">Nuestro trabajo</p>
                 <h2 class="section__title">Donde estuvimos</h2>
-                <p class="section__subtitle">9 barras reales en el sur del Perú — prueba de nuestro servicio.</p>
+                <p class="section__subtitle">10 barras reales en el sur del Perú — prueba de nuestro servicio.</p>
             </div>
             <div class="events__carousel">
                 <div class="events__track" id="eventsTrack" role="region" aria-label="Carrusel últimos eventos"></div>
