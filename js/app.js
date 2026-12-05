@@ -28,18 +28,20 @@ const themeToggle = document.getElementById('themeToggle');
 const cartaSection = document.getElementById('carta');
 const toggleBtn = document.getElementById('toggleCartaBtn');
 const cartaStatus = document.getElementById('cartaStatus');
-const cartaLock = document.getElementById('cartaLock');
 const cartaUnlocked = document.getElementById('cartaUnlocked');
 const cartaSession = document.getElementById('cartaSession');
 const cartaCodeForm = document.getElementById('cartaCodeForm');
 const cartaCodeInput = document.getElementById('cartaCodeInput');
 const cartaCodeSubmit = document.getElementById('cartaCodeSubmit');
 const cartaCodeFeedback = document.getElementById('cartaCodeFeedback');
+const codeModal = document.getElementById('codeModal');
+const codeModalOverlay = document.getElementById('codeModalOverlay');
+const codeModalClose = document.getElementById('codeModalClose');
+const codeModalTitle = document.getElementById('codeModalTitle');
+const codeModalText = document.getElementById('codeModalText');
 const categoryGrid = document.querySelector('.categorias__grid');
 const categoryCards = [...document.querySelectorAll('[data-category-card]')];
 const categoryButtons = [...document.querySelectorAll('[data-category-open]')];
-const cartaGateTitle = document.getElementById('cartaGateTitle');
-const cartaGateText = document.getElementById('cartaGateText');
 const cartaRequestLink = document.getElementById('cartaRequestLink');
 const cartaResultsTitle = document.getElementById('cartaResultsTitle');
 const cartaResultsCount = document.getElementById('cartaResultsCount');
@@ -273,18 +275,31 @@ function setActiveCategory(category) {
   });
 }
 
-function showCategoryGate(category) {
+function closeCodeModal() {
+  if (!codeModal) return;
+  codeModal.classList.remove('active');
+  codeModal.setAttribute('aria-hidden', 'true');
+  document.body.style.overflow = '';
+}
+
+function openCodeModal(category) {
   selectedCategory = category;
   setActiveCategory(category);
   const meta = CATEGORY_META[category] || CATEGORY_META.cocteles;
-  if (cartaGateTitle) cartaGateTitle.textContent = meta.gateLabel;
-  if (cartaGateText) cartaGateText.textContent = meta.gateText;
+  if (codeModalTitle) codeModalTitle.textContent = meta.gateLabel;
+  if (codeModalText) codeModalText.textContent = `Ingresa tu código para ver ${meta.label.toLowerCase()} completos.`;
   updateRequestLink(category);
   setCartaCodeFeedback('');
-  if (cartaLock) cartaLock.hidden = false;
-  if (cartaUnlocked) cartaUnlocked.hidden = true;
-  if (cartaSession) cartaSession.textContent = '';
-  scrollToSection(cartaLock);
+  if (cartaCodeInput) cartaCodeInput.value = '';
+  if (cartaCodeSubmit) {
+    cartaCodeSubmit.disabled = false;
+    cartaCodeSubmit.textContent = 'Acceder';
+  }
+  if (codeModal) {
+    codeModal.classList.add('active');
+    codeModal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
   if (!mobileCartaQuery.matches) cartaCodeInput?.focus({ preventScroll: true });
 }
 
@@ -297,7 +312,7 @@ function showCategoryResults(category) {
   if (cartaResultsCount) {
     cartaResultsCount.textContent = items.length ? `${items.length} ${meta.plural}` : 'Próximamente';
   }
-  if (cartaLock) cartaLock.hidden = true;
+  closeCodeModal();
   if (cartaUnlocked) cartaUnlocked.hidden = false;
   setSessionBanner(sessionExpira);
   if (items.length) {
@@ -320,7 +335,7 @@ async function selectCategory(category) {
   if (hasSession && allRecipes.length) {
     showCategoryResults(category);
   } else {
-    showCategoryGate(category);
+    openCodeModal(category);
   }
 }
 
@@ -582,7 +597,7 @@ async function handleCodeSubmit(e) {
   setCartaCodeFeedback('Verificando…');
   if (cartaCodeSubmit) {
     cartaCodeSubmit.disabled = true;
-    cartaCodeSubmit.textContent = 'Verificando…';
+    cartaCodeSubmit.textContent = 'Accediendo…';
   }
 
   try {
@@ -604,7 +619,7 @@ async function handleCodeSubmit(e) {
   } finally {
     if (cartaCodeSubmit) {
       cartaCodeSubmit.disabled = false;
-      cartaCodeSubmit.textContent = 'Desbloquear';
+      cartaCodeSubmit.textContent = 'Acceder';
     }
   }
 }
@@ -652,6 +667,8 @@ function loadTheme() {
 
 modalOverlay?.addEventListener('click', hideModal);
 modalClose?.addEventListener('click', hideModal);
+codeModalOverlay?.addEventListener('click', closeCodeModal);
+codeModalClose?.addEventListener('click', closeCodeModal);
 modalPrev?.addEventListener('click', () => navigateCocktail(-1));
 modalNext?.addEventListener('click', () => navigateCocktail(1));
 
@@ -684,6 +701,10 @@ if (modalCocktailContent) {
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
+    if (codeModal?.classList.contains('active')) {
+      closeCodeModal();
+      return;
+    }
     if (modal?.classList.contains('active')) hideModal();
     return;
   }
