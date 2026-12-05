@@ -101,6 +101,11 @@ let previewData = {};
 let selectedCategory = null;
 let previewTimer = null;
 let previewPaused = false;
+let previewVisible = false;
+let previewResumeTimer = null;
+let previewScrollTimer = null;
+const previewImageCache = new Map();
+const previewTokens = { cocteles: 0, mocktails: 0 };
 let sessionExpira = null;
 let hasSession = false;
 let sessionLoadPromise = null;
@@ -190,11 +195,34 @@ function initPreviewData() {
   updateBadges();
 }
 
-function applyCategoryPreview(category, index, animate) {
+function preloadPreviewImage(src) {
+  if (!src) return Promise.resolve();
+  if (previewImageCache.has(src)) return previewImageCache.get(src);
+  const promise = new Promise((resolve) => {
+    const image = new Image();
+    const done = () => resolve();
+    image.onload = () => {
+      if (image.decode) image.decode().then(done).catch(done);
+      else done();
+    };
+    image.onerror = done;
+    image.src = src;
+  });
+  previewImageCache.set(src, promise);
+  return promise;
+}
+
+async function applyCategoryPreview(category, index, animate) {
   const state = previewData[category];
   const els = previewEls[category];
   if (!state || !state.items.length || !els) return;
   const item = state.items[index % state.items.length];
+  const token = (previewTokens[category] || 0) + 1;
+  previewTokens[category] = token;
+
+  await preloadPreviewImage(item.imagen);
+  if (previewTokens[category] !== token) return;
+
   const card = document.querySelector(`[data-category-card="${category}"]`);
   const preview = card?.querySelector('.category-card__preview');
   const update = () => {
@@ -205,15 +233,25 @@ function applyCategoryPreview(category, index, animate) {
     if (els.name) els.name.textContent = item.nombre || '';
     if (els.desc) els.desc.textContent = item.slogan || '';
   };
+
   if (!animate || reduceMotionQuery.matches || !preview) {
+    preview?.classList.remove('is-switching');
     update();
-    return;
-  }
-  preview.classList.add('is-switching');
-  window.setTimeout(() => {
-    update();
+  } else {
     preview.classList.remove('is-switching');
-  }, 180);
+    void preview.offsetWidth;
+    preview.classList.add('is-switching');
+    window.setTimeout(() => {
+      if (previewTokens[category] !== token) return;
+      update();
+      preview.classList.remove('is-switching');
+    }, 180);
+  }
+
+  const nextItem = state.items[(index + 1) % state.items.length];
+  if (nextItem && nextItem.imagen && nextItem.imagen !== item.imagen) {
+    preloadPreviewImage(nextItem.imagen);
+  }
 }
 
 function updateBadges() {
@@ -233,9 +271,9 @@ function rotatePreviews() {
 }
 
 function startPreviewRotation() {
-  if (previewTimer || reduceMotionQuery.matches) return;
+  if (previewTimer || reduceMotionQuery.matches || !previewVisible || document.hidden || previewPaused) return;
   previewTimer = window.setInterval(() => {
-    if (document.hidden || previewPaused) return;
+    if (document.hidden || !previewVisible || previewPaused) return;
     rotatePreviews();
   }, PREVIEW_INTERVAL);
 }
@@ -738,11 +776,56 @@ function bindCategoryInteractions() {
 }
 
 if (categoryGrid) {
-  categoryGrid.addEventListener('pointerenter', () => { previewPaused = true; });
-  categoryGrid.addEventListener('pointerleave', () => { previewPaused = false; });
-  categoryGrid.addEventListener('focusin', () => { previewPaused = true; });
-  categoryGrid.addEventListener('focusout', () => { previewPaused = false; });
+  const pausePreviewHover = (event) => {
+    if (event.pointerType === 'touch') return;
+    previewPaused = true;
+    stopPreviewRotation();
+  };
+  const resumePreviewHover = (event) => {
+    if (event.pointerType === 'touch') return;
+    previewPaused = false;
+    startPreviewRotation();
+  };
+
+  categoryGrid.addEventListener('pointerenter', pausePreviewHover);
+  categoryGrid.addEventListener('pointerleave', resumePreviewHover);
+  categoryGrid.addEventListener('focusin', () => {
+    previewPaused = true;
+    stopPreviewRotation();
+  });
+  categoryGrid.addEventListener('focusout', () => {
+    previewPaused = false;
+    startPreviewRotation();
+  });
+  categoryGrid.addEventListener('touchstart', () => {
+    previewPaused = true;
+    stopPreviewRotation();
+    if (previewResumeTimer) window.clearTimeout(previewResumeTimer);
+    previewResumeTimer = window.setTimeout(() => {
+      previewPaused = false;
+      startPreviewRotation();
+    }, 6000);
+  }, { passive: true });
+
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => {
+      previewVisible = entries[0].isIntersecting;
+      if (previewVisible) startPreviewRotation();
+      else stopPreviewRotation();
+    }, { threshold: 0.35 }).observe(categoryGrid);
+  } else {
+    previewVisible = true;
+  }
 }
+
+window.addEventListener('scroll', () => {
+  if (!previewVisible) return;
+  stopPreviewRotation();
+  if (previewScrollTimer) window.clearTimeout(previewScrollTimer);
+  previewScrollTimer = window.setTimeout(() => {
+    if (previewVisible && !previewPaused) startPreviewRotation();
+  }, 350);
+}, { passive: true });
 
 if (reduceMotionQuery.addEventListener) {
   reduceMotionQuery.addEventListener('change', () => {
@@ -757,7 +840,8 @@ if (reduceMotionQuery.addEventListener) {
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) startPreviewRotation();
+  if (document.hidden) stopPreviewRotation();
+  else startPreviewRotation();
 });
 
 function init() {

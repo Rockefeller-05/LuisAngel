@@ -40,9 +40,16 @@
     const showHeroSlide = (index) => {
       heroSlides.forEach((slide, i) => slide.classList.toggle('is-active', i === index));
     };
+    const preloadHeroSlide = (index) => {
+      const slide = heroSlides[index];
+      if (!slide) return;
+      const img = new Image();
+      img.src = slide.currentSrc || slide.src;
+    };
     const nextHeroSlide = () => {
       heroIndex = (heroIndex + 1) % heroSlides.length;
       showHeroSlide(heroIndex);
+      preloadHeroSlide((heroIndex + 1) % heroSlides.length);
     };
     const startHero = () => {
       if (heroTimer || reduceMotion.matches || !heroVisible || document.hidden) return;
@@ -58,10 +65,7 @@
       }
     };
     const preloadHero = () => {
-      heroSlides.slice(1).forEach((slide) => {
-        const img = new Image();
-        img.src = slide.currentSrc || slide.src;
-      });
+      preloadHeroSlide(1);
     };
 
     if ('IntersectionObserver' in window && heroSection) {
