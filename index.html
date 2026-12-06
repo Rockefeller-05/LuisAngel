@@ -60,9 +60,15 @@
 
         <div class="hero__content">
             <p class="hero__subtitle">Barra móvil profesional</p>
-            <h1 class="hero__title">Tu evento,<br>nuestra barra</h1>
+            <h1 class="hero__title" id="heroTitle" aria-label="Tu evento, nuestra barra">
+                <span class="hero__title-inner" id="heroTitleInner">
+                    <span class="hero__title-line" id="heroTitleLine1">Tu evento,</span>
+                    <span class="hero__title-line" id="heroTitleLine2">nuestra barra</span>
+                </span>
+            </h1>
             <div class="hero__line"></div>
-            <p class="hero__description">Bartenders uniformados, insumos premium y <strong>29 cócteles</strong> y mocktails. Tú pones el motivo, nosotros la experiencia.</p>
+            <p class="hero__description hero__description--typed" aria-hidden="true"><span id="heroTypedText"></span><span class="hero__cursor" aria-hidden="true"></span></p>
+            <p class="sr-only" id="heroDescriptionStatic">Bartenders uniformados, insumos premium y 29 cócteles y mocktails. Tú pones el motivo, nosotros la experiencia.</p>
             <div class="hero__ctas">
                 <a class="btn btn--primary" href="#planes">Ver planes</a>
                 <a class="btn btn--ghost" href="#carta">Ver carta</a>
@@ -272,10 +278,10 @@
             </div>
             <div class="discounts__grid rail" data-rail="beneficios">
                 <article class="discount-card">
-                    <span class="discount-card__off">Gratis</span>
-                    <h3>Primer evento</h3>
-                    <p>En tu primer evento te regalamos el traslado. Válido para Barra Clásica.</p>
-                    <code>TRASLADOGR4</code>
+                    <span class="discount-card__off">10% OFF</span>
+                    <h3>Promociones y egresados</h3>
+                    <p>10% para promociones, egresados y eventos de colegios o universidades.</p>
+                    <code>PROMO10</code>
                 </article>
                 <article class="discount-card discount-card--accent">
                     <span class="discount-card__off">5% OFF</span>

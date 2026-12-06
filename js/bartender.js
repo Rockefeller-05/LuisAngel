@@ -4,13 +4,12 @@
   const scrollMode = () => reduceMotion.matches ? 'auto' : 'smooth';
 
   function setupAutoCarousel(track, options){
-    const { interval, getIndex, goTo, count, threshold = 0.25, pauseMs = 6000 } = options;
+    const { interval, getIndex, goTo, count, threshold = 0.25 } = options;
     if(!track || count < 2) return () => {};
     const controller = new AbortController();
     let timer = null;
     let visible = false;
     let paused = false;
-    let resumeTimer = null;
     let observer = null;
 
     const canRun = () => !reduceMotion.matches && visible && !paused && !document.hidden;
@@ -27,27 +26,12 @@
         goTo((getIndex() + 1) % count);
       }, interval);
     };
-    const pause = (ms) => {
+    const pause = () => {
       paused = true;
       stop();
-      if(resumeTimer){
-        window.clearTimeout(resumeTimer);
-        resumeTimer = null;
-      }
-      if(ms){
-        resumeTimer = window.setTimeout(() => {
-          resumeTimer = null;
-          paused = false;
-          start();
-        }, ms);
-      }
     };
     const resume = () => {
       paused = false;
-      if(resumeTimer){
-        window.clearTimeout(resumeTimer);
-        resumeTimer = null;
-      }
       start();
     };
     const onVisibilityChange = () => {
@@ -59,10 +43,18 @@
       else start();
     };
 
-    track.addEventListener('mouseenter', () => pause(0), { signal: controller.signal });
-    track.addEventListener('mouseleave', resume, { signal: controller.signal });
-    track.addEventListener('pointerdown', () => pause(pauseMs), { signal: controller.signal });
-    track.addEventListener('touchstart', () => pause(pauseMs), { signal: controller.signal, passive: true });
+    track.addEventListener('pointerenter', (event) => {
+      if(event.pointerType === 'mouse') pause();
+    }, { signal: controller.signal });
+    track.addEventListener('pointerleave', (event) => {
+      if(event.pointerType === 'mouse') resume();
+    }, { signal: controller.signal });
+    track.addEventListener('pointerdown', pause, { signal: controller.signal });
+    track.addEventListener('pointerup', resume, { signal: controller.signal });
+    track.addEventListener('pointercancel', resume, { signal: controller.signal });
+    track.addEventListener('touchstart', pause, { signal: controller.signal, passive: true });
+    track.addEventListener('touchend', resume, { signal: controller.signal, passive: true });
+    track.addEventListener('touchcancel', resume, { signal: controller.signal, passive: true });
     document.addEventListener('visibilitychange', onVisibilityChange, { signal: controller.signal });
     if(reduceMotion.addEventListener) reduceMotion.addEventListener('change', onReduceMotionChange, { signal: controller.signal });
     else if(reduceMotion.addListener) reduceMotion.addListener(onReduceMotionChange);
@@ -82,7 +74,6 @@
     return () => {
       controller.abort();
       stop();
-      if(resumeTimer) window.clearTimeout(resumeTimer);
       if(observer) observer.disconnect();
       if(reduceMotion.removeListener) reduceMotion.removeListener(onReduceMotionChange);
     };
@@ -184,6 +175,154 @@
       if (window.requestIdleCallback) window.requestIdleCallback(preloadHero);
       else window.setTimeout(preloadHero, 1200);
       startHero();
+    }
+  }
+
+  // Hero rotating phrases
+  const heroTitle = document.getElementById('heroTitle');
+  const heroTitleInner = document.getElementById('heroTitleInner');
+  const heroTitleLine1 = document.getElementById('heroTitleLine1');
+  const heroTitleLine2 = document.getElementById('heroTitleLine2');
+  const heroTypedText = document.getElementById('heroTypedText');
+  if(heroTitle && heroTitleInner && heroTitleLine1 && heroTitleLine2 && heroTypedText){
+    const heroPhrases = [
+      { title: ['Tu evento,', 'nuestra barra'], description: 'Bartenders uniformados, insumos premium y 29 cócteles y mocktails.' },
+      { title: ['Tu fiesta,', 'nuestro arte'], description: 'Cócteles de autor y mocktails para cada momento.' },
+      { title: ['Tu momento,', 'nuestra magia'], description: 'Tú pones el motivo, nosotros la experiencia.' },
+      { title: ['Tu historia,', 'nuestro brindis'], description: 'Barra profesional en Juliaca, Puno y todo el sur.' },
+      { title: ['Tu celebración,', 'nuestra barra'], description: 'Montaje, cristalería y atención de principio a fin.' },
+      { title: ['Brindemos', 'juntos'], description: 'Del primer cóctel al último invitado, nos encargamos de todo.' },
+      { title: ['Cócteles que', 'cuentan historias'], description: 'Recetas de autor, presentación impecable y sabores para recordar.' },
+      { title: ['El brindis que', 'tu evento merece'], description: 'Cócteles y mocktails para una noche inolvidable.' }
+    ];
+    const TYPE_DELAY = 34;
+    const ERASE_DELAY = 18;
+    const HOLD_DELAY = 2200;
+    const TITLE_DELAY = 450;
+    let phraseIndex = 0;
+    let phraseToken = 0;
+    let phraseVisible = false;
+    let typeTimer = null;
+    let eraseTimer = null;
+    let holdTimer = null;
+    let titleTimer = null;
+
+    const clearPhraseTimers = () => {
+      [typeTimer, eraseTimer, holdTimer, titleTimer].forEach((timer) => {
+        if(timer) window.clearTimeout(timer);
+      });
+      typeTimer = eraseTimer = holdTimer = titleTimer = null;
+    };
+    const setHeroTitle = (lines) => {
+      heroTitleLine1.textContent = lines[0];
+      heroTitleLine2.textContent = lines[1];
+      heroTitle.setAttribute('aria-label', lines.join(' '));
+    };
+    const typeHeroDescription = (text, token, onDone) => {
+      let i = 0;
+      heroTypedText.textContent = '';
+      const tick = () => {
+        if(token !== phraseToken) return;
+        i++;
+        heroTypedText.textContent = text.slice(0, i);
+        if(i < text.length) typeTimer = window.setTimeout(tick, TYPE_DELAY);
+        else onDone();
+      };
+      typeTimer = window.setTimeout(tick, TYPE_DELAY);
+    };
+    const eraseHeroDescription = (text, token, onDone) => {
+      let i = text.length;
+      const tick = () => {
+        if(token !== phraseToken) return;
+        i--;
+        heroTypedText.textContent = text.slice(0, Math.max(0, i));
+        if(i > 0) eraseTimer = window.setTimeout(tick, ERASE_DELAY);
+        else onDone();
+      };
+      eraseTimer = window.setTimeout(tick, ERASE_DELAY);
+    };
+    const showNextPhrase = (token) => {
+      if(token !== phraseToken) return;
+      phraseIndex = (phraseIndex + 1) % heroPhrases.length;
+      const phrase = heroPhrases[phraseIndex];
+      heroTitleInner.classList.remove('is-entering');
+      heroTitleInner.classList.add('is-leaving');
+      titleTimer = window.setTimeout(() => {
+        if(token !== phraseToken) return;
+        setHeroTitle(phrase.title);
+        heroTitleInner.classList.remove('is-leaving');
+        heroTitleInner.classList.add('is-entering');
+        void heroTitleInner.offsetWidth;
+        heroTitleInner.classList.remove('is-entering');
+        typeHeroDescription(phrase.description, token, () => {
+          holdTimer = window.setTimeout(() => {
+            if(token !== phraseToken) return;
+            eraseHeroDescription(phrase.description, token, () => {
+              if(token !== phraseToken) return;
+              showNextPhrase(token);
+            });
+          }, HOLD_DELAY);
+        });
+      }, TITLE_DELAY);
+    };
+    const startPhrases = () => {
+      if(!phraseVisible || document.hidden) return;
+      phraseToken++;
+      const token = phraseToken;
+      clearPhraseTimers();
+      phraseIndex = 0;
+      setHeroTitle(heroPhrases[0].title);
+      heroTitleInner.classList.remove('is-leaving', 'is-entering');
+      heroTypedText.textContent = '';
+      if(reduceMotion.matches){
+        heroTypedText.textContent = heroPhrases[0].description;
+        return;
+      }
+      typeTimer = window.setTimeout(() => {
+        if(token !== phraseToken) return;
+        typeHeroDescription(heroPhrases[0].description, token, () => {
+          holdTimer = window.setTimeout(() => {
+            if(token !== phraseToken) return;
+            eraseHeroDescription(heroPhrases[0].description, token, () => {
+              if(token !== phraseToken) return;
+              showNextPhrase(token);
+            });
+          }, HOLD_DELAY);
+        });
+      }, 900);
+    };
+    const stopPhrases = () => {
+      phraseToken++;
+      clearPhraseTimers();
+      heroTitleInner.classList.remove('is-leaving', 'is-entering');
+    };
+    const onPhraseVisibilityChange = () => {
+      if(document.hidden) stopPhrases();
+      else if(phraseVisible) startPhrases();
+    };
+    const onPhraseReduceMotionChange = () => {
+      if(reduceMotion.matches){
+        stopPhrases();
+        startPhrases();
+      } else if(phraseVisible){
+        startPhrases();
+      }
+    };
+
+    document.addEventListener('visibilitychange', onPhraseVisibilityChange);
+    if(reduceMotion.addEventListener) reduceMotion.addEventListener('change', onPhraseReduceMotionChange);
+    else if(reduceMotion.addListener) reduceMotion.addListener(onPhraseReduceMotionChange);
+
+    if('IntersectionObserver' in window && heroSection){
+      new IntersectionObserver((entries) => {
+        const wasVisible = phraseVisible;
+        phraseVisible = entries[0].isIntersecting;
+        if(phraseVisible && !wasVisible) startPhrases();
+        else if(!phraseVisible && wasVisible) stopPhrases();
+      }, { threshold: 0.05 }).observe(heroSection);
+    } else {
+      phraseVisible = true;
+      startPhrases();
     }
   }
 
