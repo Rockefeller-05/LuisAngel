@@ -228,7 +228,7 @@ async function applyCategoryPreview(category, index, animate) {
   const update = () => {
     if (els.img && item.imagen) {
       els.img.src = item.imagen;
-      els.img.alt = `Vista previa de ${item.nombre}`;
+      els.img.alt = item.nombre || 'Bebida de la carta';
     }
     if (els.name) els.name.textContent = item.nombre || '';
     if (els.desc) els.desc.textContent = item.slogan || '';

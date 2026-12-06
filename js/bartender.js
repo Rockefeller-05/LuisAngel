@@ -3,6 +3,91 @@
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const scrollMode = () => reduceMotion.matches ? 'auto' : 'smooth';
 
+  function setupAutoCarousel(track, options){
+    const { interval, getIndex, goTo, count, threshold = 0.25, pauseMs = 6000 } = options;
+    if(!track || count < 2) return () => {};
+    const controller = new AbortController();
+    let timer = null;
+    let visible = false;
+    let paused = false;
+    let resumeTimer = null;
+    let observer = null;
+
+    const canRun = () => !reduceMotion.matches && visible && !paused && !document.hidden;
+    const stop = () => {
+      if(timer){
+        window.clearInterval(timer);
+        timer = null;
+      }
+    };
+    const start = () => {
+      if(timer || !canRun()) return;
+      timer = window.setInterval(() => {
+        if(!canRun()) return;
+        goTo((getIndex() + 1) % count);
+      }, interval);
+    };
+    const pause = (ms) => {
+      paused = true;
+      stop();
+      if(resumeTimer){
+        window.clearTimeout(resumeTimer);
+        resumeTimer = null;
+      }
+      if(ms){
+        resumeTimer = window.setTimeout(() => {
+          resumeTimer = null;
+          paused = false;
+          start();
+        }, ms);
+      }
+    };
+    const resume = () => {
+      paused = false;
+      if(resumeTimer){
+        window.clearTimeout(resumeTimer);
+        resumeTimer = null;
+      }
+      start();
+    };
+    const onVisibilityChange = () => {
+      if(document.hidden) stop();
+      else start();
+    };
+    const onReduceMotionChange = () => {
+      if(reduceMotion.matches) stop();
+      else start();
+    };
+
+    track.addEventListener('mouseenter', () => pause(0), { signal: controller.signal });
+    track.addEventListener('mouseleave', resume, { signal: controller.signal });
+    track.addEventListener('pointerdown', () => pause(pauseMs), { signal: controller.signal });
+    track.addEventListener('touchstart', () => pause(pauseMs), { signal: controller.signal, passive: true });
+    document.addEventListener('visibilitychange', onVisibilityChange, { signal: controller.signal });
+    if(reduceMotion.addEventListener) reduceMotion.addEventListener('change', onReduceMotionChange, { signal: controller.signal });
+    else if(reduceMotion.addListener) reduceMotion.addListener(onReduceMotionChange);
+
+    if('IntersectionObserver' in window){
+      observer = new IntersectionObserver((entries) => {
+        visible = entries[0].isIntersecting;
+        if(visible) start();
+        else stop();
+      }, { threshold });
+      observer.observe(track);
+    } else {
+      visible = true;
+      start();
+    }
+
+    return () => {
+      controller.abort();
+      stop();
+      if(resumeTimer) window.clearTimeout(resumeTimer);
+      if(observer) observer.disconnect();
+      if(reduceMotion.removeListener) reduceMotion.removeListener(onReduceMotionChange);
+    };
+  }
+
   // NAV burger
   const burger = document.getElementById('navBurger');
   const links = document.getElementById('navLinks');
@@ -108,6 +193,26 @@
     {name:"Gerencia HR", role:"Corporativo · Juliaca", stars:5, text:"Servicio impecable para 120 personas. Contrato al día y barra branding con nuestro logo. Repetiremos en diciembre."},
     {name:"Camila R.", role:"Cumpleaños · Juliaca", stars:5, text:"Pedimos Barra Premium y superó expectativas. El show de flair y los cócteles sin alcohol para los niños fueron un detalleazo."},
     {name:"Local Andino", role:"Festival · Desaguadero", stars:4, text:"Alto flujo y nunca colapsaron. Stock perfecto y control de caja transparente."},
+    {name:"Andrea & Luis", role:"Boda · Cusco", stars:5, text:"Desde la degustación hasta el brindis, todo impecable. Los invitados no dejaban la barra y el equipo se encargó de todo."},
+    {name:"Familia Quispe", role:"Cumpleaños · Juliaca", stars:5, text:"Barra Clásica para 80 personas. Puntuales, limpios y los cócteles sin alcohol fueron el éxito con los niños."},
+    {name:"Marisol T.", role:"Quinceañero · Puno", stars:5, text:"Montaron la barra tal como la imaginamos. El show de flair emocionó a todos y la atención fue rapidísima."},
+    {name:"Carlos M.", role:"Aniversario · Arequipa", stars:5, text:"Excelente coordinación antes del evento. Llegaron temprano, dejaron todo impecable y los pisco sours quedaron en la memoria."},
+    {name:"Eventos del Sur", role:"Festival · Puno", stars:5, text:"Trabajamos con alto flujo y nunca se hizo una cola eterna. Buen control de stock y reposición constante."},
+    {name:"Rosa & Miguel", role:"Matrimonio · Cusco", stars:5, text:"La barra fue uno de los puntos más comentados de la boda. Profesionales, elegantes y muy atentos con los invitados."},
+    {name:"Promoción 2026", role:"Graduación · Juliaca", stars:4, text:"Muy buena atención y variedad de cócteles. Nos ayudaron a ajustar el menú al presupuesto del salón."},
+    {name:"Jorge A.", role:"Privado · Tacna", stars:5, text:"Contratamos la barra para una reunión familiar. Todo llegó completo, la presentación fue impecable y sobró bebida."},
+    {name:"Valeria P.", role:"Cumpleaños · Moquegua", stars:5, text:"Me encantó la paciencia para explicar cada cóctel. Los mocktails de fresa y maracuyá fueron los favoritos."},
+    {name:"Lucía & Diego", role:"Boda · Arequipa", stars:5, text:"El equipo se adaptó a nuestro cronograma y mantuvo la barra llena hasta el final. Muy recomendados."},
+    {name:"Gerencia de Marketing", role:"Corporativo · Puno", stars:5, text:"Presentación de marca impecable y cócteles bien preparados. La barra branding se robó las fotos del evento."},
+    {name:"Sofía R.", role:"Baby shower · Juliaca", stars:5, text:"Pensamos que una barra no encajaba en un baby shower y nos sorprendió. Todo fresco, bonito y sin alcohol para las mamás."},
+    {name:"Gustavo y familia", role:"Aniversario · Juliaca", stars:5, text:"Segunda vez que los contratamos. Mantienen el nivel: puntualidad, limpieza y cócteles bien equilibrados."},
+    {name:"Feria Emprende", role:"Festival · Juliaca", stars:4, text:"Muy buena coordinación para dos días de feria. El equipo aguantó el ritmo y mantuvo la calidad."},
+    {name:"Patricia & Renzo", role:"Matrimonio · Arequipa", stars:5, text:"Los bartenders fueron parte de la fiesta sin invadir. Amables con todos y las recetas perfectas."},
+    {name:"Claudia M.", role:"Cumpleaños · Cusco", stars:5, text:"La barra se vio moderna y limpia. Nos ayudaron a elegir los cócteles según la edad de los invitados."},
+    {name:"Institución Educativa", role:"Evento institucional · Puno", stars:5, text:"Cumplieron con el horario y el protocolo del colegio. Los estudiantes disfrutaron las versiones sin alcohol."},
+    {name:"Kevin & Andrea", role:"Boda · Juliaca", stars:5, text:"Desde el primer mensaje respondieron rápido. El día del evento no tuvimos que preocuparnos por nada."},
+    {name:"Renato C.", role:"Corporativo · Cusco", stars:4, text:"Buen servicio y sabores parejos. Sugiero ampliar la carta de mocktails; igual triunfaron con los invitados."},
+    {name:"Milagros & César", role:"Matrimonio · Puno", stars:5, text:"El brindis final con los cócteles de la casa fue un detallazo. Gracias por cuidar cada detalle."},
   ];
   function starsSVG(n){
     let s='';
@@ -205,12 +310,12 @@
     function scrollPrev(){ eventStep(-1); }
     ePrev?.addEventListener('click', scrollPrev);
     eNext?.addEventListener('click', scrollNext);
-    const autoEnabled = () => !window.matchMedia('(max-width: 768px)').matches && !reduceMotion.matches;
-    let auto = setInterval(()=>{ if(autoEnabled()) scrollNext(); }, 3500);
-    eTrack.addEventListener('mouseenter', ()=> clearInterval(auto));
-    eTrack.addEventListener('mouseleave', ()=> { auto = setInterval(()=>{ if(autoEnabled()) scrollNext(); }, 3500); });
-    // pause when tab hidden
-    document.addEventListener('visibilitychange', ()=>{ if(document.hidden) clearInterval(auto); else auto = setInterval(()=>{ if(autoEnabled()) scrollNext(); }, 3500); });
+    setupAutoCarousel(eTrack, {
+      interval: 5000,
+      getIndex: eventIndex,
+      goTo: eventGoTo,
+      count: eventos.length
+    });
   }
 
   // Rails horizontales genéricos (móvil)
@@ -231,7 +336,7 @@
     const key = track.dataset.rail;
     track.setAttribute('role', 'region');
     track.setAttribute('aria-label', railLabels[key] || 'Carrusel');
-    const progressBar = key === 'carta' ? document.querySelector('[data-rail-progress="carta"] span') : null;
+    const progressBar = document.querySelector(`[data-rail-progress="${key}"] span`);
     const dots = [];
 
     function goTo(index){
@@ -283,8 +388,21 @@
       });
     }
 
+    let autoCleanup = null;
+    if(key === 'resenas'){
+      autoCleanup = setupAutoCarousel(track, {
+        interval: 6000,
+        getIndex: activeIndex,
+        goTo,
+        count: cards.length
+      });
+    }
+
     const controller = new AbortController();
-    track.__railCleanup = () => controller.abort();
+    track.__railCleanup = () => {
+      controller.abort();
+      if(autoCleanup) autoCleanup();
+    };
     let raf = null;
     track.addEventListener('scroll', ()=>{
       if(raf) return;

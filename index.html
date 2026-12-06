@@ -196,15 +196,13 @@
             <div class="menu__header">
                 <p class="section__eyebrow">Nuestra carta</p>
                 <h2 class="menu__title">Elige tu categoría</h2>
-                <p class="menu__count">Cócteles, mocktails y bebidas calientes · desliza para explorar</p>
             </div>
 
             <div class="categorias__grid rail" data-rail="categorias">
                 <article class="plan-card category-card" data-category-card="cocteles">
                     <div class="category-card__preview">
-                        <img class="category-card__image" id="categoryPreviewCoctelesImg" src="images/chilcano-de-pisco.jpg" alt="Vista previa de cóctel" loading="eager">
+                        <img class="category-card__image" id="categoryPreviewCoctelesImg" src="images/chilcano-de-pisco.jpg" alt="Cóctel de la carta" loading="eager">
                         <div class="category-card__preview-overlay">
-                            <span class="category-card__preview-kicker">Vista previa</span>
                             <strong class="category-card__preview-name" id="categoryPreviewCoctelesName">Chilcano de Pisco</strong>
                             <span class="category-card__preview-desc" id="categoryPreviewCoctelesDesc">El Refresco de Bandera</span>
                         </div>
@@ -213,20 +211,19 @@
                         <h3>Cócteles</h3><span class="plan-card__badge" id="categoryBadgeCocteles">29 opciones</span>
                     </div>
                     <p class="category-card__desc">Clásicos, tropicales y de autor. Una selección para cada momento.</p>
-                    <button class="btn btn--primary btn--block category-card__cta" type="button" data-category-open="cocteles">Ver cócteles</button>
+                    <button class="btn btn--ghost btn--block category-card__cta" type="button" data-category-open="cocteles">Ver cócteles</button>
                 </article>
 
                 <article class="plan-card category-card" data-category-card="mocktails">
                     <div class="category-card__preview">
-                        <img class="category-card__image" id="categoryPreviewMocktailsImg" src="images/mocktails/mojito-virgen.jpg" alt="Vista previa de mocktail" loading="eager">
+                        <img class="category-card__image" id="categoryPreviewMocktailsImg" src="images/mocktails/mojito-virgen.jpg" alt="Mocktail de la carta" loading="eager">
                         <div class="category-card__preview-overlay">
-                            <span class="category-card__preview-kicker">Vista previa</span>
                             <strong class="category-card__preview-name" id="categoryPreviewMocktailsName">Mojito Virgen</strong>
                             <span class="category-card__preview-desc" id="categoryPreviewMocktailsDesc">Mojito sin alcohol</span>
                         </div>
                     </div>
                     <div class="plan-card__head">
-                        <h3>Mocktails</h3><span class="plan-card__badge plan-card__badge--accent" id="categoryBadgeMocktails">8 · Sin alcohol</span>
+                        <h3>Mocktails</h3><span class="plan-card__badge" id="categoryBadgeMocktails">8 · Sin alcohol</span>
                     </div>
                     <p class="category-card__desc">Cócteles sin alcohol, frescos y llenos de sabor.</p>
                     <button class="btn btn--ghost btn--block category-card__cta" type="button" data-category-open="mocktails">Ver mocktails</button>
@@ -305,7 +302,7 @@
                 <h2 class="section__title">Reseñas de clientes</h2>
             </div>
             <div class="testimonials__track rail" id="testimonialsTrack" data-rail="resenas"></div>
-            <div class="testimonials__dots rail__dots" id="testimonialsDots" data-rail-dots="resenas" role="group" aria-label="Navegación de reseñas"></div>
+            <div class="testimonials__progress" data-rail-progress="resenas" aria-hidden="true"><span></span></div>
         </div>
     </section>
 
