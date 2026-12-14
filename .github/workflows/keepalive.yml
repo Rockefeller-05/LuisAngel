@@ -2,6 +2,8 @@ name: Supabase keep-alive
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '17 3,9,15,21 * * *'
 
 permissions: {}
 
@@ -9,7 +11,7 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping a Supabase
+      - name: Escribir heartbeat en Supabase
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
@@ -21,8 +23,24 @@ jobs:
           if [[ "$SUPABASE_ANON_KEY" == eyJ* ]]; then
             AUTH=(-H "Authorization: Bearer $SUPABASE_ANON_KEY")
           fi
-          curl -fsS -X POST "$SUPABASE_URL/rest/v1/rpc/ping" \
+          curl -fsS -X POST "$SUPABASE_URL/rest/v1/rpc/keepalive_ping" \
             -H "apikey: $SUPABASE_ANON_KEY" \
             "${AUTH[@]}" \
             -H "Content-Type: application/json" \
             -d '{}'
+          echo
+
+      - name: Leer y verificar el heartbeat
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          AUTH=()
+          if [[ "$SUPABASE_ANON_KEY" == eyJ* ]]; then
+            AUTH=(-H "Authorization: Bearer $SUPABASE_ANON_KEY")
+          fi
+          body=$(curl -fsS "$SUPABASE_URL/rest/v1/keepalive?select=pinged_at" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            "${AUTH[@]}")
+          echo "$body"
+          echo "$body" | grep -q pinged_at
